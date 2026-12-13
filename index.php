@@ -57,6 +57,7 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
     <meta name="description" content="Andie Entong is a junior developer and computer science student at Western Mindanao State University. Explore selected web and Android projects.">
     <meta name="theme-color" content="#16261e">
     <title>Andie Entong | Junior Developer</title>
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
     <link rel="preload" href="assets/fonts/syne.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="stylesheet" href="assets/site.css">
     <link rel="stylesheet" href="assets/hero.css">
