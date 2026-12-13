@@ -6,7 +6,7 @@ namespace Portfolio;
 
 use PDO;
 
-const PROJECT_COLUMNS = 'id, title, description, technologies, live_url, source_url, published';
+const PROJECT_COLUMNS = 'id, title, description, technologies, live_url, source_url, image_url, published';
 
 function projectText(mixed $value, int $length, string $label): string
 {
@@ -30,6 +30,24 @@ function projectUrl(mixed $value, string $label): string
         throw new ApiError("$label must be an HTTP or HTTPS URL.", 422);
     }
     return $url;
+}
+
+function projectImageUrl(mixed $value): string
+{
+    if ($value === null) {
+        return '';
+    }
+    $url = projectText($value, 1500000, 'Project image');
+    if ($url === '') {
+        return '';
+    }
+    if (preg_match('/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+\/=]+$/i', $url)) {
+        return $url;
+    }
+    if (preg_match('/^assets\/[A-Za-z0-9._\/-]+$/', $url) && !str_contains($url, '..')) {
+        return $url;
+    }
+    return projectUrl($url, 'Project image URL');
 }
 
 function technologyLabel(mixed $value): string
@@ -66,6 +84,7 @@ function projectInput(\stdClass $input): array
         'technologies' => json_encode($technologies, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
         'live_url' => projectUrl(property_exists($input, 'live_url') ? $input->live_url : '', 'Live URL'),
         'source_url' => projectUrl(property_exists($input, 'source_url') ? $input->source_url : '', 'Source URL'),
+        'image_url' => projectImageUrl(property_exists($input, 'image_url') ? $input->image_url : ''),
         'published' => (int) $published,
     ];
 }
@@ -74,6 +93,7 @@ function formatProject(array $record): array
 {
     $record['id'] = (int) $record['id'];
     $record['technologies'] = json_decode($record['technologies'], true, 16, JSON_THROW_ON_ERROR);
+    $record['image_url'] = (string) ($record['image_url'] ?? '');
     $record['published'] = (bool) $record['published'];
     return $record;
 }
@@ -99,8 +119,8 @@ function createProject(PDO $database, array $fields): array
     $isPostgres = $database->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
     $returning = $isPostgres ? ' RETURNING id' : '';
     $query = $database->prepare(
-        'INSERT INTO projects (title, description, technologies, live_url, source_url, published)
-        VALUES (:title, :description, :technologies, :live_url, :source_url, :published)' . $returning
+        'INSERT INTO projects (title, description, technologies, live_url, source_url, image_url, published)
+        VALUES (:title, :description, :technologies, :live_url, :source_url, :image_url, :published)' . $returning
     );
     $query->execute($fields);
     $fields['id'] = $isPostgres ? $query->fetchColumn() : $database->lastInsertId();
@@ -115,7 +135,7 @@ function updateProject(PDO $database, int $id, array $fields): ?array
         $query = $database->prepare(
             'UPDATE projects SET title = :title, description = :description,
             technologies = :technologies, live_url = :live_url, source_url = :source_url,
-            published = :published WHERE id = :id'
+            image_url = :image_url, published = :published WHERE id = :id'
         );
         $query->execute($fields);
         $project = findProject($database, $id, true);

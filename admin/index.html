@@ -111,6 +111,18 @@
                                 <input id="project-source" name="source_url" type="url" maxlength="2048" inputmode="url">
                             </div>
                         </div>
+                        <div class="field">
+                            <label for="project-image-file">Project image</label>
+                            <div class="image-input-group">
+                                <input id="project-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                                <input id="project-image-url" name="image_url" type="text" maxlength="1500000" placeholder="Or paste an image URL (https://...)" aria-describedby="image-hint">
+                            </div>
+                            <p class="hint" id="image-hint">Upload an image from your device or paste an image URL.</p>
+                            <div class="image-preview" id="project-image-preview" hidden>
+                                <img id="project-image-preview-img" alt="Selected project preview">
+                                <button class="button subtle-danger" id="clear-image-button" type="button">Remove image</button>
+                            </div>
+                        </div>
                         <label class="checkbox" for="project-published">
                             <input id="project-published" name="published" type="checkbox" aria-describedby="publish-hint">
                             Publish on the portfolio

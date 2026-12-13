@@ -208,9 +208,25 @@ function findSessionByToken(PDO $database, string $rawToken): ?array
     ];
 }
 
+function requestAuthorizationHeader(): string
+{
+    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    if (is_string($header) && $header !== '') {
+        return $header;
+    }
+    if (function_exists('apache_request_headers')) {
+        foreach (apache_request_headers() as $key => $value) {
+            if (is_string($key) && strcasecmp($key, 'Authorization') === 0 && is_string($value)) {
+                return $value;
+            }
+        }
+    }
+    return '';
+}
+
 function authenticateRequest(PDO $database): ?array
 {
-    $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    $authorization = requestAuthorizationHeader();
     if (preg_match('/^Bearer ([A-Za-z0-9._~+\/=-]+)$/iD', $authorization, $matches)) {
         $bearer = $matches[1];
         $expected = getenv('PORTFOLIO_ADMIN_TOKEN');

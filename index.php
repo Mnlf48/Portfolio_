@@ -194,7 +194,9 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
                             <li>
                                 <article class="project">
                                     <div class="project-media">
-                                        <?php if ($featured): ?>
+                                        <?php if (!empty($project['image_url'])): ?>
+                                            <img class="project-screenshot" src="<?= escape($project['image_url']) ?>" loading="lazy" decoding="async" alt="<?= escape($project['title']) ?> preview">
+                                        <?php elseif ($featured): ?>
                                             <img class="project-screenshot" src="assets/ycb-company.png" width="1919" height="1062" loading="lazy" decoding="async" alt="NextUp by YCB Tech landing page for digital queues and appointments">
                                         <?php else: ?>
                                             <span class="project-placeholder">Image placeholder</span>

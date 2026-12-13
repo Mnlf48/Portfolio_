@@ -165,6 +165,7 @@ function initializeDatabase(PDO $database): void
     };
     $tableOptions = $driver === 'mysql' ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
 
+    $imageType = $driver === 'mysql' ? 'MEDIUMTEXT' : 'TEXT';
     $database->exec(
         "CREATE TABLE IF NOT EXISTS projects (
             id $id,
@@ -173,9 +174,15 @@ function initializeDatabase(PDO $database): void
             technologies TEXT NOT NULL,
             live_url VARCHAR(2048) NOT NULL,
             source_url VARCHAR(2048) NOT NULL,
+            image_url $imageType,
             published SMALLINT NOT NULL
         )$tableOptions"
     );
+    try {
+        $database->query('SELECT image_url FROM projects LIMIT 0');
+    } catch (\Throwable) {
+        $database->exec("ALTER TABLE projects ADD COLUMN image_url $imageType");
+    }
     $database->exec(
         "CREATE TABLE IF NOT EXISTS contact_info (
             id SMALLINT PRIMARY KEY,

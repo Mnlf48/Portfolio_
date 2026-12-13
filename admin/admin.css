@@ -348,3 +348,25 @@ dialog p { overflow-wrap: anywhere; }
 .message.success {
     color: var(--accent);
 }
+
+.image-input-group {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.image-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+    margin-block-start: 0.5rem;
+}
+
+.image-preview img {
+    inline-size: 9rem;
+    block-size: 5.5rem;
+    object-fit: cover;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--canvas);
+}

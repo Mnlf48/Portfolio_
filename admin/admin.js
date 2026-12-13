@@ -54,6 +54,11 @@ const editorHeading = byId('editor-heading');
 const editorForm = byId('project-form');
 const editorError = byId('editor-error');
 const titleInput = byId('project-title');
+const imageFileInput = byId('project-image-file');
+const imageUrlInput = byId('project-image-url');
+const imagePreview = byId('project-image-preview');
+const imagePreviewImg = byId('project-image-preview-img');
+const clearImageButton = byId('clear-image-button');
 const saveButton = byId('save-button');
 const closeEditor = byId('close-editor');
 
@@ -215,6 +220,61 @@ function renderContactInfo() {
     contactInfoForm.elements.linkedin_url.value = contactInfo.linkedin_url ?? '';
 }
 
+function updateImagePreview(value) {
+    const trimmed = (value || '').trim();
+    if (!trimmed) {
+        imagePreview.hidden = true;
+        imagePreviewImg.removeAttribute('src');
+        return;
+    }
+    const isSafeData = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed);
+    const isHttp = /^https?:\/\//i.test(trimmed);
+    const isAsset = /^assets\/[A-Za-z0-9._/-]+$/.test(trimmed) && !trimmed.includes('..');
+    if (!isSafeData && !isHttp && !isAsset) {
+        imagePreview.hidden = true;
+        imagePreviewImg.removeAttribute('src');
+        return;
+    }
+    imagePreviewImg.src = isAsset ? new URL(`../${trimmed}`, import.meta.url).href : trimmed;
+    imagePreview.hidden = false;
+}
+
+function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+        reader.readAsDataURL(file);
+    });
+}
+
+async function compressImageFile(file) {
+    const rawUrl = await readFileAsDataUrl(file);
+    if (file.type === 'image/gif' || rawUrl.length <= 250000) {
+        return rawUrl;
+    }
+
+    const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Invalid image file.'));
+        image.src = rawUrl;
+    });
+
+    const maxWidth = 1280;
+    const scale = img.naturalWidth > maxWidth ? maxWidth / img.naturalWidth : 1;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const webp = canvas.toDataURL('image/webp', 0.84);
+    if (webp.startsWith('data:image/webp') && webp.length <= 1400000) {
+        return webp;
+    }
+    return canvas.toDataURL('image/jpeg', 0.82);
+}
+
 function showProjectEditor(project) {
     editingProjectId = project?.id ?? null;
     editorHeading.textContent = project ? 'Edit project' : 'Add project';
@@ -227,8 +287,10 @@ function showProjectEditor(project) {
         editorForm.elements.technologies.value = project.technologies.join('\n');
         editorForm.elements.live_url.value = project.live_url;
         editorForm.elements.source_url.value = project.source_url;
+        imageUrlInput.value = project.image_url || '';
         editorForm.elements.published.checked = project.published;
     }
+    updateImagePreview(imageUrlInput.value);
 
     editor.hidden = false;
     projectList.hidden = true;
@@ -240,6 +302,7 @@ function showProjectEditor(project) {
 function hideProjectEditor() {
     editor.hidden = true;
     editorForm.reset();
+    updateImagePreview('');
     editorError.textContent = '';
     editingProjectId = null;
     projectList.hidden = false;
@@ -553,6 +616,35 @@ projectList.addEventListener('click', (event) => {
     }
 });
 
+imageUrlInput.addEventListener('input', () => {
+    updateImagePreview(imageUrlInput.value);
+});
+
+clearImageButton.addEventListener('click', () => {
+    imageFileInput.value = '';
+    imageUrlInput.value = '';
+    updateImagePreview('');
+});
+
+imageFileInput.addEventListener('change', async () => {
+    const file = imageFileInput.files?.[0];
+    if (!file) return;
+    editorError.textContent = '';
+    try {
+        const dataUrl = await compressImageFile(file);
+        if (dataUrl.length > 1500000) {
+            editorError.textContent = 'Image is too large even after compression. Try a smaller image or an image URL.';
+            imageFileInput.value = '';
+            return;
+        }
+        imageUrlInput.value = dataUrl;
+        updateImagePreview(dataUrl);
+    } catch (error) {
+        editorError.textContent = error.message;
+        imageFileInput.value = '';
+    }
+});
+
 editorForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (busy) return;
@@ -564,6 +656,7 @@ editorForm.addEventListener('submit', async (event) => {
         technologies: values.get('technologies').split('\n').map((tech) => tech.trim()).filter(Boolean),
         live_url: values.get('live_url').trim(),
         source_url: values.get('source_url').trim(),
+        image_url: values.get('image_url').trim(),
         published: values.has('published'),
     };
     if (!body.title) {
