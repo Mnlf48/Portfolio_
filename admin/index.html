@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Portfolio CMS | Andie Entong</title>
+    <link rel="stylesheet" href="admin.css">
+    <script type="module" src="admin.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="shell header-content">
+            <a class="wordmark" href="../">Andie Entong<span aria-hidden="true">.</span></a>
+            <a class="back-link" href="../">View portfolio <span aria-hidden="true">↗</span></a>
+        </div>
+    </header>
+
+    <main class="shell" id="main" tabindex="-1">
+        <section class="signin" id="signin" aria-labelledby="signin-heading">
+            <div class="auth-section" id="setup-section" hidden>
+                <h1 id="setup-heading">Create Admin Account</h1>
+                <p>First-time local setup: create a username and password to protect your Portfolio CMS.</p>
+                <form class="auth-form" id="setup-form" method="post">
+                    <div class="field">
+                        <label for="setup-username">Username</label>
+                        <input id="setup-username" type="text" autocomplete="username" minlength="3" maxlength="64" required>
+                    </div>
+                    <div class="field">
+                        <label for="setup-password">Password (min 8 characters)</label>
+                        <input id="setup-password" type="password" autocomplete="new-password" minlength="8" required>
+                    </div>
+                    <div class="field">
+                        <label for="setup-confirm">Confirm password</label>
+                        <input id="setup-confirm" type="password" autocomplete="new-password" minlength="8" required>
+                    </div>
+                    <p class="message error" id="setup-error" role="alert"></p>
+                    <button class="button primary" id="setup-button" type="submit" disabled>Create account &amp; sign in</button>
+                </form>
+            </div>
+
+            <div class="auth-section" id="signin-section" hidden>
+                <h1 id="signin-heading">Portfolio CMS</h1>
+                <p>Sign in with your username and password to manage projects, contact info, and messages.</p>
+                <form class="auth-form" id="signin-form" method="post">
+                    <div class="field">
+                        <label for="login-username">Username</label>
+                        <input id="login-username" type="text" autocomplete="username" required>
+                    </div>
+                    <div class="field">
+                        <label for="login-password">Password</label>
+                        <input id="login-password" type="password" autocomplete="current-password" required>
+                    </div>
+                    <p class="message error" id="signin-error" role="alert"></p>
+                    <button class="button primary" id="signin-button" type="submit" disabled>Sign in</button>
+                </form>
+            </div>
+
+            <p class="message" id="auth-loading">Checking session...</p>
+            <noscript><p>Enable JavaScript to sign in and manage your portfolio.</p></noscript>
+        </section>
+
+        <section id="dashboard" aria-labelledby="dashboard-heading" hidden>
+            <div class="toolbar">
+                <div>
+                    <h1 id="dashboard-heading" tabindex="-1">Dashboard</h1>
+                    <nav class="tabs" role="tablist" aria-label="CMS sections">
+                        <button class="tab-button" id="tab-projects" type="button" role="tab" aria-selected="true" aria-controls="panel-projects">Projects</button>
+                        <button class="tab-button" id="tab-messages" type="button" role="tab" aria-selected="false" aria-controls="panel-messages">Messages <span class="tab-count" id="messages-count">0</span></button>
+                        <button class="tab-button" id="tab-contact-info" type="button" role="tab" aria-selected="false" aria-controls="panel-contact-info">Contact Info</button>
+                    </nav>
+                </div>
+                <div class="actions">
+                    <span class="user-badge" id="current-user" hidden></span>
+                    <button class="button" id="change-password-button" type="button">Change password</button>
+                    <button class="button" id="signout-button" type="button">Sign out</button>
+                </div>
+            </div>
+            <p class="message" id="dashboard-status" role="status"></p>
+
+            <section class="panel" id="panel-projects" role="tabpanel" aria-labelledby="tab-projects">
+                <div class="panel-header">
+                    <h2>Projects</h2>
+                    <button class="button primary" id="new-button" type="button">Add project</button>
+                </div>
+
+                <section class="editor" id="editor" aria-labelledby="editor-heading" hidden>
+                    <h2 id="editor-heading">Add project</h2>
+                    <form id="project-form" method="post">
+                        <div class="field">
+                            <label for="project-title">Title <span class="required-note">(required)</span></label>
+                            <input id="project-title" name="title" maxlength="120" required>
+                        </div>
+                        <div class="field">
+                            <label for="project-description">Description</label>
+                            <textarea id="project-description" name="description" rows="4" maxlength="4000"></textarea>
+                        </div>
+                        <div class="field">
+                            <label for="project-tech">Technologies</label>
+                            <textarea id="project-tech" name="technologies" rows="3" maxlength="1000" aria-describedby="tech-hint"></textarea>
+                            <p class="hint" id="tech-hint">Enter one technology per line.</p>
+                        </div>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="project-live">Live site URL</label>
+                                <input id="project-live" name="live_url" type="url" maxlength="2048" inputmode="url">
+                            </div>
+                            <div class="field">
+                                <label for="project-source">Source code URL</label>
+                                <input id="project-source" name="source_url" type="url" maxlength="2048" inputmode="url">
+                            </div>
+                        </div>
+                        <label class="checkbox" for="project-published">
+                            <input id="project-published" name="published" type="checkbox" aria-describedby="publish-hint">
+                            Publish on the portfolio
+                        </label>
+                        <p class="hint" id="publish-hint">Projects are saved as drafts when this is unchecked.</p>
+                        <p class="message error" id="editor-error" role="alert"></p>
+                        <div class="actions editor-actions">
+                            <button class="button primary" id="save-button" type="submit">Save project</button>
+                            <button class="button" id="close-editor" type="button">Cancel</button>
+                        </div>
+                    </form>
+                </section>
+
+                <p class="empty" id="empty-projects" hidden>No projects yet. Select Add project to create one.</p>
+                <ul class="project-list" id="projects" aria-label="Portfolio projects"></ul>
+                <template id="project-row">
+                    <li class="project-row">
+                        <div class="project-info">
+                            <h3 class="project-name"></h3>
+                            <span class="project-status"></span>
+                        </div>
+                        <div class="actions">
+                            <button class="button" type="button" data-action="edit">Edit</button>
+                            <button class="button subtle-danger" type="button" data-action="delete">Delete</button>
+                        </div>
+                    </li>
+                </template>
+            </section>
+
+            <section class="panel" id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" hidden>
+                <div class="panel-header">
+                    <h2>Contact Messages</h2>
+                    <button class="button primary" id="new-message-button" type="button">Add message</button>
+                </div>
+
+                <section class="editor" id="message-editor" aria-labelledby="message-editor-heading" hidden>
+                    <h2 id="message-editor-heading">Add message</h2>
+                    <form id="message-form" method="post">
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="msg-first-name">First name <span class="required-note">(required)</span></label>
+                                <input id="msg-first-name" name="first_name" maxlength="80" required>
+                            </div>
+                            <div class="field">
+                                <label for="msg-last-name">Last name <span class="required-note">(required)</span></label>
+                                <input id="msg-last-name" name="last_name" maxlength="80" required>
+                            </div>
+                        </div>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="msg-email">Email <span class="required-note">(required)</span></label>
+                                <input id="msg-email" name="email" type="email" maxlength="255" required>
+                            </div>
+                            <div class="field">
+                                <label for="msg-number">Number <span class="required-note">(required)</span></label>
+                                <input id="msg-number" name="number" type="tel" maxlength="40" required>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="msg-concern">Concern <span class="required-note">(required)</span></label>
+                            <textarea id="msg-concern" name="concern" rows="4" maxlength="4000" required></textarea>
+                        </div>
+                        <div class="field" id="msg-status-field" hidden>
+                            <label for="msg-status">Status</label>
+                            <select id="msg-status" name="status">
+                                <option value="new">New</option>
+                                <option value="read">Read</option>
+                                <option value="replied">Replied</option>
+                            </select>
+                        </div>
+                        <p class="message error" id="message-editor-error" role="alert"></p>
+                        <div class="actions editor-actions">
+                            <button class="button primary" id="save-message-button" type="submit">Save message</button>
+                            <button class="button" id="close-message-editor" type="button">Cancel</button>
+                        </div>
+                    </form>
+                </section>
+
+                <p class="empty" id="empty-messages" hidden>No contact messages yet.</p>
+                <ul class="project-list" id="messages" aria-label="Contact messages"></ul>
+                <template id="message-row">
+                    <li class="project-row message-row">
+                        <div class="message-content">
+                            <div class="project-info">
+                                <h3 class="message-sender"></h3>
+                                <span class="project-status message-status"></span>
+                            </div>
+                            <p class="message-meta"></p>
+                            <p class="message-concern"></p>
+                        </div>
+                        <div class="actions">
+                            <button class="button" type="button" data-action="edit">Edit</button>
+                            <button class="button subtle-danger" type="button" data-action="delete">Delete</button>
+                        </div>
+                    </li>
+                </template>
+            </section>
+
+            <section class="panel" id="panel-contact-info" role="tabpanel" aria-labelledby="tab-contact-info" hidden>
+                <div class="panel-header">
+                    <h2>Contact Info</h2>
+                </div>
+                <section class="editor editor-inline">
+                    <form id="contact-info-form" method="post">
+                        <div class="field">
+                            <label for="info-intro">Intro text <span class="required-note">(required)</span></label>
+                            <textarea id="info-intro" name="intro" rows="3" maxlength="1000" required></textarea>
+                        </div>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="info-email">Email <span class="required-note">(required)</span></label>
+                                <input id="info-email" name="email" type="email" maxlength="255" required>
+                            </div>
+                            <div class="field">
+                                <label for="info-phone">Phone <span class="required-note">(required)</span></label>
+                                <input id="info-phone" name="phone" maxlength="40" required>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="info-location">Location <span class="required-note">(required)</span></label>
+                            <input id="info-location" name="location" maxlength="255" required>
+                        </div>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="info-github">GitHub URL</label>
+                                <input id="info-github" name="github_url" type="url" maxlength="2048" inputmode="url">
+                            </div>
+                            <div class="field">
+                                <label for="info-linkedin">LinkedIn URL</label>
+                                <input id="info-linkedin" name="linkedin_url" type="url" maxlength="2048" inputmode="url">
+                            </div>
+                        </div>
+                        <p class="message error" id="contact-info-error" role="alert"></p>
+                        <div class="actions editor-actions">
+                            <button class="button primary" id="save-contact-info-button" type="submit">Save contact info</button>
+                        </div>
+                    </form>
+                </section>
+            </section>
+        </section>
+    </main>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-heading" aria-describedby="delete-description">
+        <h2 id="delete-heading">Delete item?</h2>
+        <p id="delete-description"></p>
+        <p class="message error" id="delete-error" role="alert"></p>
+        <form id="delete-form" class="actions dialog-actions" method="dialog">
+            <button class="button" id="cancel-delete" type="submit" value="cancel" autofocus>Cancel</button>
+            <button class="button danger" id="confirm-delete" type="submit" value="delete">Delete</button>
+        </form>
+    </dialog>
+
+    <dialog id="password-dialog" aria-labelledby="password-heading">
+        <h2 id="password-heading">Change password</h2>
+        <form id="password-form" class="auth-form" method="dialog">
+            <div class="field">
+                <label for="current-password">Current password</label>
+                <input id="current-password" type="password" autocomplete="current-password" required>
+            </div>
+            <div class="field">
+                <label for="new-password">New password (min 8 characters)</label>
+                <input id="new-password" type="password" autocomplete="new-password" minlength="8" required>
+            </div>
+            <div class="field">
+                <label for="confirm-new-password">Confirm new password</label>
+                <input id="confirm-new-password" type="password" autocomplete="new-password" minlength="8" required>
+            </div>
+            <p class="message error" id="password-error" role="alert"></p>
+            <p class="message success" id="password-success" role="status"></p>
+            <div class="actions dialog-actions">
+                <button class="button" id="cancel-password" type="button">Cancel</button>
+                <button class="button primary" id="save-password" type="submit">Update password</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>

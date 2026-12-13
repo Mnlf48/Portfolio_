@@ -1,0 +1,43 @@
+.portfolio-intro { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .portfolio-intro-visible .portfolio-intro {
+        position: fixed;
+        z-index: 10;
+        inset: 0;
+        isolation: isolate;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        pointer-events: none;
+        color: #ffffff;
+        animation: portfolio-intro-failsafe 0s 2.3s forwards;
+    }
+
+    .intro-surface {
+        position: absolute;
+        inset: 0;
+        transform-origin: top left;
+        background-color: var(--intro-blue, #16261e);
+    }
+
+    .intro-counter {
+        position: relative;
+        font-family: var(--display-font);
+        font-size: clamp(4rem, 17vw, 13rem);
+        font-weight: 500;
+        line-height: .95;
+        letter-spacing: -.035em;
+        font-variant-numeric: tabular-nums;
+        transition: opacity .19s ease, transform .23s ease;
+    }
+
+    .portfolio-intro.is-shrinking .intro-counter {
+        opacity: 0;
+        transform: scale(.94);
+    }
+}
+
+@keyframes portfolio-intro-failsafe {
+    to { visibility: hidden; }
+}

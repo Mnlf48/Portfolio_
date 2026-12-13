@@ -1,0 +1,27 @@
+{
+    admin off
+}
+
+:{$PORT:80} {
+    root * /app/public
+    encode zstd gzip
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+    }
+
+    @phpRoutes path / /index.php /api/health.php /api/auth.php /api/projects.php /api/contact.php
+    handle @phpRoutes {
+        php_server
+    }
+
+    @staticFiles path /admin /admin/ /admin/index.html /admin/admin.css /admin/admin.js /assets/site.css /assets/hero.css /assets/hero-motion.js /assets/menu.css /assets/hero-menu.js /assets/intro.css /assets/intro.js /assets/section-nav.js /assets/about-motion.js /assets/work-motion.js /assets/skills-scatter.js /assets/contact-form.js /assets/workspace.webp /assets/sunset-workspace.webp /assets/ycb-company.png /assets/fonts/syne.ttf /assets/fonts/manrope.ttf /assets/fonts/syne-OFL.txt /assets/fonts/manrope-OFL.txt /assets/icons/*
+    handle @staticFiles {
+        file_server
+    }
+
+    handle {
+        respond 404
+    }
+}

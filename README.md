@@ -1,0 +1,44 @@
+# Portfolio Website & CMS (PHP + MySQL)
+
+Personal portfolio for **Andie Entong** with a built-in **Portfolio CMS** for managing Projects (without `image_url`), Contact Info, and Contact Messages, plus a REST API ready for Postman and Vercel deployment.
+
+## Features
+
+- **Public Portfolio (`index.php`)**: Reads published projects and contact details directly from MySQL and submits inquiries to `POST /api/contact.php`.
+- **Portfolio CMS (`/admin/`)**: Sign in with a **username and password** (or create your first admin account right in the browser locally). Stay signed in across reloads via `HttpOnly` cookie sessions (`admin_sessions`) with CSRF protection and in-app password change.
+- **Projects CRUD (`/api/projects.php`)**: Create, list, update, publish/draft, and delete projects.
+- **Contact Info & Messages CRUD (`/api/contact.php`)**: Edit public contact info (`?resource=info`) and create, view, update status (`new`, `read`, `replied`), or delete contact form messages.
+- **Auth & Health (`/api/auth.php`, `/api/health.php`)**: Session management (`setup`, `login`, `password`, logout) and database health check.
+
+## Run Locally with XAMPP
+
+1. Open the **XAMPP Control Panel** and start **Apache** and **MySQL**.
+2. Open the portfolio and CMS directly in your browser (no terminal commands or token environment variables needed):
+   - **Portfolio:** `http://localhost/portfolio/`
+   - **CMS Admin:** `http://localhost/portfolio/admin/`
+3. Sign in at `http://localhost/portfolio/admin/` with your MySQL admin credentials (if `admin_users` is empty on a fresh local database, the **Create Admin Account** screen appears automatically). You can also use **Change password** in the dashboard toolbar anytime.
+   - Database tables (`projects`, `contact_info`, `contact_messages`, `admin_users`, `admin_sessions`, `portfolio_setup`) are created automatically inside the `portfolio` MySQL database on `127.0.0.1:3306`.
+
+## Test API with Postman
+
+1. Import `Portfolio.postman_collection.json` into Postman.
+2. Confirm `base_url` is `http://localhost/portfolio` (or set it to your deployed Vercel URL), and set `admin_username` and `admin_password`.
+3. Run **0. Health & Auth → Test MySQL database connection** to verify MySQL connectivity.
+4. Run **0. Health & Auth → Login (get Bearer token)**. Its test script automatically saves `admin_token` for all protected requests in **1. Projects CRUD** and **2. Contact Info & Messages CRUD**.
+
+## Deploy to Vercel with External MySQL
+
+Use a managed MySQL provider (such as Aiven, TiDB Cloud, PlanetScale, or Railway MySQL) since Vercel does not bundle a local MySQL daemon.
+
+Set these Environment Variables in your Vercel project:
+
+- `PORTFOLIO_DB_DSN` — e.g. `mysql:host=HOST;port=PORT;dbname=DBNAME;charset=utf8mb4` (or `MYSQL_URL` / `DATABASE_URL`)
+- `PORTFOLIO_DB_USER` — database username
+- `PORTFOLIO_DB_PASSWORD` — database password
+- `PORTFOLIO_DB_SSL_CA` — path to CA certificate if required by your MySQL host
+- `PORTFOLIO_REQUIRE_REMOTE_DB=1` — enforces MySQL in production and disables browser first-run setup
+- `PORTFOLIO_ADMIN_USER` — admin username (defaults to `admin` when syncing env credentials)
+- `PORTFOLIO_ADMIN_PASSWORD` — initial/managed admin password synced into `admin_users` (preferred for `/admin/` login on Vercel)
+- `PORTFOLIO_ADMIN_TOKEN` — optional static Bearer token for scripts/Postman
+
+> **Note:** `Caddyfile` explicitly routes `/index.php`, `/api/health.php`, `/api/auth.php`, `/api/projects.php`, `/api/contact.php`, and `/admin/*` for FrankenPHP on Vercel.

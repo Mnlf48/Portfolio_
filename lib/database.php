@@ -1,0 +1,313 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Portfolio;
+
+use PDO;
+use PDOException;
+
+function pathContains(string $directory, string $path): bool
+{
+    $directory = rtrim(str_replace('\\', '/', $directory), '/');
+    $path = str_replace('\\', '/', $path);
+    if (DIRECTORY_SEPARATOR === '\\') {
+        $directory = strtolower($directory);
+        $path = strtolower($path);
+    }
+    return $path === $directory || str_starts_with($path, $directory . '/');
+}
+
+function localDatabasePath(): string
+{
+    $path = getenv('PORTFOLIO_SQLITE_PATH');
+    if ($path === false || $path === '') {
+        throw new \RuntimeException('Set PORTFOLIO_SQLITE_PATH to use SQLite explicitly.');
+    }
+
+    $directory = realpath(dirname($path));
+    $documentRoot = realpath(($_SERVER['DOCUMENT_ROOT'] ?? '') ?: dirname(__DIR__));
+    if ($directory === false || $documentRoot === false) {
+        throw new \RuntimeException('The database directory must already exist.');
+    }
+
+    $path = $directory . DIRECTORY_SEPARATOR . basename($path);
+    if (is_link($path) || pathContains($documentRoot, $path)) {
+        throw new \RuntimeException('Keep the SQLite database outside the web document root.');
+    }
+    return $path;
+}
+
+function parseDatabaseUrl(string $url): ?array
+{
+    $parts = parse_url($url);
+    if ($parts === false || empty($parts['scheme']) || empty($parts['host']) || empty($parts['path'])) {
+        return null;
+    }
+
+    $scheme = strtolower($parts['scheme']);
+    if (!in_array($scheme, ['mysql', 'mysql2', 'postgres', 'postgresql'], true)) {
+        return null;
+    }
+
+    $driver = str_starts_with($scheme, 'mysql') ? 'mysql' : 'pgsql';
+    $port = $parts['port'] ?? ($driver === 'mysql' ? 3306 : 5432);
+    $dbName = ltrim($parts['path'], '/');
+    $dsn = $driver === 'mysql'
+        ? sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $parts['host'], $port, $dbName)
+        : sprintf('pgsql:host=%s;port=%d;dbname=%s;sslmode=require', $parts['host'], $port, $dbName);
+
+    return [
+        'dsn' => $dsn,
+        'user' => isset($parts['user']) ? rawurldecode($parts['user']) : null,
+        'password' => isset($parts['pass']) ? rawurldecode($parts['pass']) : null,
+    ];
+}
+
+function localMysqlConnection(array $options): PDO
+{
+    $host = getenv('PORTFOLIO_MYSQL_HOST') ?: '127.0.0.1';
+    $port = (int) (getenv('PORTFOLIO_MYSQL_PORT') ?: 3306);
+    $dbName = getenv('PORTFOLIO_MYSQL_DATABASE') ?: 'portfolio';
+    if (!preg_match('/^[A-Za-z0-9_]{1,64}$/', $dbName)) {
+        throw new \RuntimeException('Invalid local MySQL database name.');
+    }
+
+    $user = getenv('PORTFOLIO_DB_USER');
+    $user = ($user === false || $user === '') ? 'root' : $user;
+    $password = getenv('PORTFOLIO_DB_PASSWORD');
+    $password = $password === false ? '' : $password;
+
+    $serverDsn = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $host, $port);
+    $options[PDO::ATTR_EMULATE_PREPARES] = false;
+    $server = new PDO($serverDsn, $user, $password, $options);
+    $server->exec(
+        sprintf('CREATE DATABASE IF NOT EXISTS `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci', $dbName)
+    );
+    $server->exec(sprintf('USE `%s`', $dbName));
+    return $server;
+}
+
+function database(): PDO
+{
+    $options = [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ];
+
+    $dsn = getenv('PORTFOLIO_DB_DSN');
+    $user = getenv('PORTFOLIO_DB_USER') ?: null;
+    $password = getenv('PORTFOLIO_DB_PASSWORD');
+    $password = $password === false ? null : $password;
+
+    if (($dsn === false || $dsn === '')) {
+        $urlEnv = getenv('MYSQL_URL') ?: getenv('DATABASE_URL');
+        if (is_string($urlEnv) && $urlEnv !== '') {
+            $parsed = parseDatabaseUrl($urlEnv);
+            if ($parsed !== null) {
+                $dsn = $parsed['dsn'];
+                $user ??= $parsed['user'];
+                $password ??= $parsed['password'];
+            }
+        }
+    }
+
+    if ($dsn === false || $dsn === '') {
+        $sqlitePath = getenv('PORTFOLIO_SQLITE_PATH');
+        if ($sqlitePath !== false && $sqlitePath !== '') {
+            $database = new PDO('sqlite:' . localDatabasePath(), null, null, $options);
+            $database->exec('PRAGMA busy_timeout = 5000');
+        } else {
+            if (getenv('VERCEL') || getenv('VERCEL_ENV') || getenv('PORTFOLIO_REQUIRE_REMOTE_DB') === '1') {
+                throw new \RuntimeException('Set a persistent MySQL database for the deployed site.');
+            }
+            $remote = $_SERVER['REMOTE_ADDR'] ?? '';
+            if (PHP_SAPI !== 'cli' && !in_array($remote, ['127.0.0.1', '::1'], true)) {
+                throw new \RuntimeException('Set PORTFOLIO_DB_DSN for non-local access.');
+            }
+            $database = localMysqlConnection($options);
+        }
+    } else {
+        if (!str_starts_with($dsn, 'mysql:') && !str_starts_with($dsn, 'pgsql:')) {
+            throw new \RuntimeException('Use a MySQL or PostgreSQL PDO DSN.');
+        }
+
+        $options[PDO::ATTR_EMULATE_PREPARES] = false;
+        $mysqlCa = getenv('PORTFOLIO_DB_SSL_CA');
+        if (str_starts_with($dsn, 'mysql:') && $mysqlCa !== false && $mysqlCa !== '') {
+            $options[PDO::MYSQL_ATTR_SSL_CA] = $mysqlCa;
+            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+        }
+        $database = new PDO($dsn, $user, $password, $options);
+    }
+
+    initializeDatabase($database);
+    return $database;
+}
+
+function initializeDatabase(PDO $database): void
+{
+    $driver = $database->getAttribute(PDO::ATTR_DRIVER_NAME);
+    $id = match ($driver) {
+        'pgsql' => 'INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY',
+        'mysql' => 'INTEGER AUTO_INCREMENT PRIMARY KEY',
+        default => 'INTEGER PRIMARY KEY AUTOINCREMENT',
+    };
+    $tableOptions = $driver === 'mysql' ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
+
+    $database->exec(
+        "CREATE TABLE IF NOT EXISTS projects (
+            id $id,
+            title VARCHAR(120) NOT NULL,
+            description TEXT NOT NULL,
+            technologies TEXT NOT NULL,
+            live_url VARCHAR(2048) NOT NULL,
+            source_url VARCHAR(2048) NOT NULL,
+            published SMALLINT NOT NULL
+        )$tableOptions"
+    );
+    $database->exec(
+        "CREATE TABLE IF NOT EXISTS contact_info (
+            id SMALLINT PRIMARY KEY,
+            intro TEXT NOT NULL,
+            email VARCHAR(255) NOT NULL,
+            phone VARCHAR(40) NOT NULL,
+            location VARCHAR(255) NOT NULL,
+            github_url VARCHAR(2048) NOT NULL,
+            linkedin_url VARCHAR(2048) NOT NULL
+        )$tableOptions"
+    );
+    $database->exec(
+        "CREATE TABLE IF NOT EXISTS contact_messages (
+            id $id,
+            first_name VARCHAR(80) NOT NULL,
+            last_name VARCHAR(80) NOT NULL,
+            email VARCHAR(255) NOT NULL,
+            number VARCHAR(40) NOT NULL,
+            concern TEXT NOT NULL,
+            status VARCHAR(20) NOT NULL,
+            created_at VARCHAR(32) NOT NULL
+        )$tableOptions"
+    );
+    $database->exec(
+        "CREATE TABLE IF NOT EXISTS admin_users (
+            id $id,
+            username VARCHAR(60) NOT NULL UNIQUE,
+            password_hash VARCHAR(255) NOT NULL,
+            created_at VARCHAR(32) NOT NULL
+        )$tableOptions"
+    );
+    $database->exec(
+        "CREATE TABLE IF NOT EXISTS admin_sessions (
+            token_hash CHAR(64) PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            csrf_token CHAR(64) NOT NULL,
+            expires_at VARCHAR(32) NOT NULL
+        )$tableOptions"
+    );
+    $database->exec(
+        "CREATE TABLE IF NOT EXISTS portfolio_setup (
+            name VARCHAR(60) PRIMARY KEY
+        )$tableOptions"
+    );
+
+    seedOnce($database, 'first-project', static function (PDO $database): void {
+        $database->exec(
+            "INSERT INTO projects (title, description, technologies, live_url, source_url, published)
+            VALUES ('YCb Company', '', '[]', 'https://ycb-company.netlify.app/', '', 1)"
+        );
+    });
+
+    seedOnce($database, 'resume-projects', seedResumeProjects(...));
+    seedOnce($database, 'contact-info', seedContactInfo(...));
+}
+
+function seedOnce(PDO $database, string $name, callable $seed): void
+{
+    $check = $database->prepare('SELECT 1 FROM portfolio_setup WHERE name = :name');
+    $check->execute(['name' => $name]);
+    if ($check->fetchColumn()) {
+        return;
+    }
+    $check->closeCursor();
+
+    $database->beginTransaction();
+    try {
+        $claim = $database->prepare('INSERT INTO portfolio_setup (name) VALUES (:name)');
+        $claim->execute(['name' => $name]);
+    } catch (PDOException $error) {
+        $database->rollBack();
+        if (in_array((string) $error->getCode(), ['23000', '23505'], true)) {
+            return;
+        }
+        throw $error;
+    }
+
+    try {
+        $seed($database);
+        $database->commit();
+    } catch (\Throwable $error) {
+        $database->rollBack();
+        throw $error;
+    }
+}
+
+function seedContactInfo(PDO $database): void
+{
+    $insert = $database->prepare(
+        'INSERT INTO contact_info (id, intro, email, phone, location, github_url, linkedin_url)
+        VALUES (1, :intro, :email, :phone, :location, :github_url, :linkedin_url)'
+    );
+    $insert->execute([
+        'intro' => "I'm always interested in hearing about new opportunities and projects. Whether you have a question or want to discuss OJT opportunities, feel free to reach out.",
+        'email' => 'ae202402928@wmsu.edu.ph',
+        'phone' => '+63-928-483-3746',
+        'location' => 'St. Ignatius Subdivision, Cotabato Rd, Brgy Tetuan, Zamboanga City',
+        'github_url' => 'https://github.com/Mnlf48',
+        'linkedin_url' => 'https://www.linkedin.com/in/andie-entong-b270643a8/',
+    ]);
+}
+
+function seedResumeProjects(PDO $database): void
+{
+    $projects = [
+        [
+            'title' => 'SwapIt',
+            'description' => 'A four-person web development project. I helped design and build its responsive interface.',
+            'technologies' => ['HTML', 'CSS', 'JavaScript'],
+            'source_url' => 'https://github.com/adaronairad/wd_finals',
+        ],
+        [
+            'title' => 'IT Service Ticketing System',
+            'description' => 'A web app for submitting and tracking support requests. Users can review ticket history, and admins can assign and prioritize tickets and view analytics.',
+            'technologies' => ['PHP', 'MySQL', 'JavaScript', 'CSS'],
+            'source_url' => 'https://github.com/Mnlf48/itfinal',
+        ],
+        [
+            'title' => 'AcronoDroid',
+            'description' => 'An Android app that helps beginners look up programming and computer science acronyms, with student-friendly explanations for common terms.',
+            'technologies' => ['Android Studio', 'Java', 'Kotlin', 'XML'],
+            'source_url' => 'https://github.com/emirjeremiah/AcronoDroid-Project',
+        ],
+    ];
+
+    $lookup = $database->prepare(
+        'SELECT title, source_url FROM projects WHERE title = :title OR source_url = :source_url'
+    );
+    $insert = $database->prepare(
+        "INSERT INTO projects (title, description, technologies, live_url, source_url, published)
+        VALUES (:title, :description, :technologies, '', :source_url, 1)"
+    );
+
+    foreach ($projects as $project) {
+        $lookup->execute(['title' => $project['title'], 'source_url' => $project['source_url']]);
+        foreach ($lookup->fetchAll() as $existing) {
+            if ($existing['title'] === $project['title'] || $existing['source_url'] === $project['source_url']) {
+                continue 2;
+            }
+        }
+
+        $project['technologies'] = json_encode($project['technologies'], JSON_THROW_ON_ERROR);
+        $insert->execute($project);
+    }
+}
