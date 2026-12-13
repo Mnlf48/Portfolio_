@@ -183,11 +183,16 @@
             transition.onfinish = () => finish(true, true, true);
         }
 
-        hold = window.setTimeout(shrinkToCard, 880);
+        frame = requestAnimationFrame(() => {
+            clearTimeout(safety);
+            safety = window.setTimeout(stopAndRestore, 2600);
+            hold = window.setTimeout(shrinkToCard, 880);
+        });
     }
 
     page.classList.add('portfolio-intro-visible');
-    safety = window.setTimeout(stopAndRestore, 2200);
+    const initialWidth = window.innerWidth;
+    safety = window.setTimeout(stopAndRestore, 4500);
 
     const options = { capture: true, passive: true, signal };
     for (const event of ['pointerdown', 'focusin', 'wheel', 'touchmove', 'hashchange', 'pagehide']) {
@@ -198,7 +203,9 @@
         dismiss();
     }, options);
     window.addEventListener('load', resetScrollForRefresh, { once: true, signal });
-    window.addEventListener('resize', stopAndRestore, options);
+    window.addEventListener('resize', () => {
+        if (Math.abs(window.innerWidth - initialWidth) > 24) stopAndRestore();
+    }, options);
     window.addEventListener('scroll', () => {
         if (!isRefresh && window.scrollY > 0) dismiss();
     }, options);

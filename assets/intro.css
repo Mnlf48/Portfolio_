@@ -11,7 +11,7 @@
         overflow: hidden;
         pointer-events: none;
         color: #ffffff;
-        animation: portfolio-intro-failsafe 0s 2.3s forwards;
+        animation: portfolio-intro-failsafe 0s 4.6s forwards;
     }
 
     .intro-surface {
@@ -23,12 +23,13 @@
 
     .intro-counter {
         position: relative;
+        max-inline-size: 100%;
         padding-inline: 1rem;
         font-family: var(--display-font);
-        font-size: clamp(1.35rem, 6vw, 4.75rem);
+        font-size: clamp(1.05rem, 4.8vw, 4.25rem);
         font-weight: 700;
         line-height: 1;
-        letter-spacing: .08em;
+        letter-spacing: .06em;
         text-align: center;
         text-transform: uppercase;
         white-space: nowrap;
