@@ -183,19 +183,7 @@
             transition.onfinish = () => finish(true, true, true);
         }
 
-        let firstFrame;
-        function count(now) {
-            firstFrame ??= now;
-            const progress = Math.min(1, (now - firstFrame) / 670);
-            counter.textContent = `${Math.floor(100 * (1 - (1 - progress) ** 1.55))}%`;
-            if (progress < 1) {
-                frame = requestAnimationFrame(count);
-            } else {
-                hold = window.setTimeout(shrinkToCard, 210);
-            }
-        }
-
-        frame = requestAnimationFrame(count);
+        hold = window.setTimeout(shrinkToCard, 880);
     }
 
     page.classList.add('portfolio-intro-visible');

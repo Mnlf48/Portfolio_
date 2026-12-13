@@ -139,7 +139,7 @@ a:hover { text-decoration-thickness: 2px; }
     position: relative;
     display: grid;
     place-items: center;
-    padding: 1.5rem;
+    padding: 0;
     border: none;
     border-radius: 50%;
     background: var(--profile);
@@ -150,9 +150,11 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 .about-image-box img {
+    display: block;
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+    object-position: center 20%;
     border-radius: 50%;
 }
 

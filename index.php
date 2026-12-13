@@ -62,7 +62,7 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
 <body id="top">
     <div class="portfolio-intro" hidden aria-hidden="true">
         <div class="intro-surface"></div>
-        <span class="intro-counter">0%</span>
+        <span class="intro-counter">REDIRECTING<span class="intro-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></span>
     </div>
     <div class="nav-wipe" hidden aria-hidden="true"><span></span></div>
     <a class="skip" href="#home-title">Skip to content</a>
@@ -109,8 +109,8 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
                             <a class="button hero-secondary" href="#about">About Me</a>
                         </div>
                     </div>
-                    <div class="hero-avatar" aria-hidden="true">
-                        <span class="hero-avatar-mark"></span>
+                    <div class="hero-avatar">
+                        <img src="assets/andie-entong.jpg" alt="Portrait of Andie Entong">
                     </div>
                 </div>
                 <div class="hero-footer">
@@ -143,8 +143,8 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
                 <h2 class="about-title" id="about-title">About Me</h2>
                 <div class="about-me">
                     <div class="about-profile">
-                        <div class="about-image-box" aria-hidden="true">
-                            <span>Image placeholder</span>
+                        <div class="about-image-box">
+                            <img src="assets/andie-entong.jpg" alt="Portrait of Andie Entong">
                         </div>
                     </div>
                     <div class="about-description">

@@ -112,29 +112,13 @@
     color: var(--hero-coral);
 }
 
-.hero-avatar-mark {
-    position: relative;
-    inline-size: 43%;
-    aspect-ratio: 1;
-}
-
-.hero-avatar-mark::before,
-.hero-avatar-mark::after {
-    content: "";
-    position: absolute;
-    border: clamp(1.5px, .2vw, 3px) solid currentColor;
-}
-
-.hero-avatar-mark::before {
-    inset: 3% 30% auto;
-    aspect-ratio: 1;
+.hero-avatar img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: center 20%;
     border-radius: 50%;
-}
-
-.hero-avatar-mark::after {
-    inset: auto 3% 4%;
-    block-size: 44%;
-    border-radius: 50% 50% 28% 28% / 80% 80% 20% 20%;
 }
 
 .hero-footer {
