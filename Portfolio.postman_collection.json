@@ -181,7 +181,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman example\",\n  \"description\": \"Temporary project created by the Postman collection.\",\n  \"technologies\": [\n    \"PHP\",\n    \"MySQL\"\n  ],\n  \"live_url\": \"\",\n  \"source_url\": \"\",\n  \"published\": false\n}",
+              "raw": "{\n  \"title\": \"Postman example\",\n  \"description\": \"Temporary project created by the Postman collection.\",\n  \"technologies\": [\n    \"PHP\",\n    \"MySQL\"\n  ],\n  \"live_url\": \"\",\n  \"source_url\": \"\",\n  \"image_url\": \"\",\n  \"published\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -229,7 +229,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman example (edited)\",\n  \"description\": \"Temporary project updated by the Postman collection.\",\n  \"technologies\": [\n    \"PHP\",\n    \"MySQL\"\n  ],\n  \"live_url\": \"\",\n  \"source_url\": \"\",\n  \"published\": false\n}",
+              "raw": "{\n  \"title\": \"Postman example (edited)\",\n  \"description\": \"Temporary project updated by the Postman collection.\",\n  \"technologies\": [\n    \"PHP\",\n    \"MySQL\"\n  ],\n  \"live_url\": \"\",\n  \"source_url\": \"\",\n  \"image_url\": \"\",\n  \"published\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -517,6 +517,76 @@
                 "exec": [
                   "pm.test(\"Returns 204\", () => pm.response.to.have.status(204));",
                   "if (pm.response.code === 204) pm.collectionVariables.unset(\"created_message_id\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Hero & About Profile",
+      "item": [
+        {
+          "name": "Get Hero & About profile (public)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/api/profile.php"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Includes image_url\", () => pm.expect(pm.response.json().data.image_url).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Hero & About profile (admin)",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/profile.php",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"image_url\": \"assets/andie-entong.jpg\",\n  \"hero_role\": \"I’m a junior developer and computer science student at Western Mindanao State University. I build web and Android projects and am looking for on-the-job training in software development.\",\n  \"about_role_1\": \"Junior Developer\",\n  \"about_role_2\": \"3rd Year\",\n  \"about_bio_1\": \"I’m Andie Entong, a computer science student and junior web developer. At ITMonsters Production Co., I combine full-stack web development and database management with business operations.\",\n  \"about_bio_2\": \"I’ve used HTML, CSS, JavaScript, PHP, and MySQL in academic and professional projects. I work with teams to coordinate projects and solve problems as they come up.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
