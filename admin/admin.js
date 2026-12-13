@@ -1,6 +1,7 @@
 const authApi = new URL('../api/auth.php', import.meta.url);
 const projectsApi = new URL('../api/projects.php', import.meta.url);
 const contactApi = new URL('../api/contact.php', import.meta.url);
+const profileApi = new URL('../api/profile.php', import.meta.url);
 const byId = (id) => document.getElementById(id);
 
 const signin = byId('signin');
@@ -24,24 +25,22 @@ const dashboard = byId('dashboard');
 const dashboardHeading = byId('dashboard-heading');
 const dashboardStatus = byId('dashboard-status');
 const currentUserBadge = byId('current-user');
-const changePasswordButton = byId('change-password-button');
 const signoutButton = byId('signout-button');
-
-const passwordDialog = byId('password-dialog');
-const passwordForm = byId('password-form');
-const currentPasswordInput = byId('current-password');
-const newPasswordInput = byId('new-password');
-const confirmNewPasswordInput = byId('confirm-new-password');
-const passwordError = byId('password-error');
-const passwordSuccess = byId('password-success');
-const cancelPasswordButton = byId('cancel-password');
-const savePasswordButton = byId('save-password');
 
 const tabButtons = [...document.querySelectorAll('.tab-button')];
 const panels = {
     'tab-projects': byId('panel-projects'),
     'tab-messages': byId('panel-messages'),
     'tab-contact-info': byId('panel-contact-info'),
+    'tab-hero-about': byId('panel-hero-about'),
+    'tab-profile': byId('panel-profile'),
+};
+const tabTitles = {
+    'tab-projects': 'Projects',
+    'tab-messages': 'Messages',
+    'tab-contact-info': 'Contact Info',
+    'tab-hero-about': 'Hero & About Me',
+    'tab-profile': 'Profile',
 };
 
 // Projects elements
@@ -61,6 +60,7 @@ const imagePreviewImg = byId('project-image-preview-img');
 const clearImageButton = byId('clear-image-button');
 const saveButton = byId('save-button');
 const closeEditor = byId('close-editor');
+const backProjectEditor = byId('back-project-editor');
 
 // Messages elements
 const messagesCount = byId('messages-count');
@@ -76,11 +76,31 @@ const msgFirstNameInput = byId('msg-first-name');
 const msgStatusField = byId('msg-status-field');
 const saveMessageButton = byId('save-message-button');
 const closeMessageEditor = byId('close-message-editor');
+const backMessageEditor = byId('back-message-editor');
 
 // Contact info elements
 const contactInfoForm = byId('contact-info-form');
 const contactInfoError = byId('contact-info-error');
 const saveContactInfoButton = byId('save-contact-info-button');
+
+// Hero & About elements
+const heroAboutForm = byId('hero-about-form');
+const profileImageFileInput = byId('profile-image-file');
+const profileImageUrlInput = byId('profile-image-url');
+const heroAboutImagePreview = byId('hero-about-image-preview');
+const heroAboutImageImg = byId('hero-about-image-img');
+const resetProfileImageButton = byId('reset-profile-image-button');
+const heroAboutError = byId('hero-about-error');
+const saveHeroAboutButton = byId('save-hero-about-button');
+
+// Account Profile elements
+const profileAccountForm = byId('profile-account-form');
+const accountUsernameInput = byId('account-username');
+const currentPasswordInput = byId('current-password');
+const newPasswordInput = byId('new-password');
+const confirmNewPasswordInput = byId('confirm-new-password');
+const passwordError = byId('password-error');
+const saveProfileAccountButton = byId('save-profile-account-button');
 
 // Delete dialog
 const deleteDialog = byId('delete-dialog');
@@ -96,6 +116,7 @@ let currentUser = null;
 let projects = [];
 let messages = [];
 let contactInfo = null;
+let siteProfile = null;
 let editingProjectId = null;
 let editingMessageId = null;
 let deleteTarget = null; // { type: 'project' | 'message', id: number }
@@ -162,6 +183,7 @@ function switchTab(tabId) {
         button.setAttribute('aria-selected', String(selected));
         panels[button.id].hidden = !selected;
     }
+    dashboardHeading.textContent = tabTitles[tabId] || 'Dashboard';
     dashboardStatus.textContent = '';
 }
 
@@ -220,23 +242,34 @@ function renderContactInfo() {
     contactInfoForm.elements.linkedin_url.value = contactInfo.linkedin_url ?? '';
 }
 
-function updateImagePreview(value) {
+function renderHeroAbout() {
+    if (!siteProfile) return;
+    heroAboutForm.elements.image_url.value = siteProfile.image_url ?? 'assets/andie-entong.jpg';
+    heroAboutForm.elements.hero_role.value = siteProfile.hero_role ?? '';
+    heroAboutForm.elements.about_role_1.value = siteProfile.about_role_1 ?? '';
+    heroAboutForm.elements.about_role_2.value = siteProfile.about_role_2 ?? '';
+    heroAboutForm.elements.about_bio_1.value = siteProfile.about_bio_1 ?? '';
+    heroAboutForm.elements.about_bio_2.value = siteProfile.about_bio_2 ?? '';
+    updateImagePreview(heroAboutForm.elements.image_url.value, heroAboutImagePreview, heroAboutImageImg);
+}
+
+function updateImagePreview(value, previewBox = imagePreview, previewImg = imagePreviewImg) {
     const trimmed = (value || '').trim();
     if (!trimmed) {
-        imagePreview.hidden = true;
-        imagePreviewImg.removeAttribute('src');
+        previewBox.hidden = true;
+        previewImg.removeAttribute('src');
         return;
     }
     const isSafeData = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed);
     const isHttp = /^https?:\/\//i.test(trimmed);
     const isAsset = /^assets\/[A-Za-z0-9._/-]+$/.test(trimmed) && !trimmed.includes('..');
     if (!isSafeData && !isHttp && !isAsset) {
-        imagePreview.hidden = true;
-        imagePreviewImg.removeAttribute('src');
+        previewBox.hidden = true;
+        previewImg.removeAttribute('src');
         return;
     }
-    imagePreviewImg.src = isAsset ? new URL(`../${trimmed}`, import.meta.url).href : trimmed;
-    imagePreview.hidden = false;
+    previewImg.src = isAsset ? new URL(`../${trimmed}`, import.meta.url).href : trimmed;
+    previewBox.hidden = false;
 }
 
 function readFileAsDataUrl(file) {
@@ -375,25 +408,30 @@ async function loadDashboard(authData) {
     csrfToken = authData?.csrf_token || '';
     currentUser = authData?.user || null;
 
-    const [loadedProjects, loadedMessages, loadedInfo] = await Promise.all([
+    const [loadedProjects, loadedMessages, loadedInfo, loadedSiteProfile] = await Promise.all([
         request(projectsApi, { params: { scope: 'all' } }),
         request(contactApi),
         request(contactApi, { params: { resource: 'info' } }),
+        request(profileApi),
     ]);
 
     projects = loadedProjects;
     messages = loadedMessages;
     contactInfo = loadedInfo;
+    siteProfile = loadedSiteProfile;
     renderProjects();
     renderMessages();
     renderContactInfo();
+    renderHeroAbout();
     switchTab('tab-projects');
 
     if (currentUser?.username) {
         currentUserBadge.textContent = currentUser.username;
         currentUserBadge.hidden = false;
+        accountUsernameInput.value = currentUser.username;
     } else {
         currentUserBadge.hidden = true;
+        accountUsernameInput.value = '';
     }
 
     authLoading.hidden = true;
@@ -410,18 +448,20 @@ function resetDashboardState(message = '', needsSetup = false) {
     projects = [];
     messages = [];
     contactInfo = null;
+    siteProfile = null;
     projectList.replaceChildren();
     messageList.replaceChildren();
     hideProjectEditor();
     hideMessageEditor();
     contactInfoForm.reset();
     contactInfoError.textContent = '';
+    heroAboutForm.reset();
+    heroAboutError.textContent = '';
+    updateImagePreview('', heroAboutImagePreview, heroAboutImageImg);
+    profileAccountForm.reset();
+    passwordError.textContent = '';
     deleteDialog.close();
     deleteTarget = null;
-    passwordDialog.close();
-    passwordForm.reset();
-    passwordError.textContent = '';
-    passwordSuccess.textContent = '';
     dashboardStatus.textContent = '';
     currentUserBadge.hidden = true;
     loginPasswordInput.value = '';
@@ -522,61 +562,127 @@ signinForm.addEventListener('submit', async (event) => {
     }
 });
 
-changePasswordButton.addEventListener('click', () => {
-    if (busy) return;
-    passwordForm.reset();
-    passwordError.textContent = '';
-    passwordSuccess.textContent = '';
-    passwordDialog.showModal();
-    currentPasswordInput.focus();
-});
-
-cancelPasswordButton.addEventListener('click', () => {
-    if (!busy) passwordDialog.close();
-});
-
-passwordDialog.addEventListener('cancel', (event) => {
-    if (busy) event.preventDefault();
-});
-
-passwordForm.addEventListener('submit', async (event) => {
+profileAccountForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (busy) return;
 
     passwordError.textContent = '';
-    passwordSuccess.textContent = '';
+    dashboardStatus.textContent = '';
+    const username = accountUsernameInput.value.trim();
     const currentPassword = currentPasswordInput.value;
     const newPassword = newPasswordInput.value;
     const confirmNew = confirmNewPasswordInput.value;
 
-    if (newPassword.length < 8) {
-        passwordError.textContent = 'New password must be at least 8 characters.';
-        newPasswordInput.focus();
-        return;
-    }
-    if (newPassword !== confirmNew) {
-        passwordError.textContent = 'New passwords do not match.';
-        confirmNewPasswordInput.focus();
+    if (!username || username.length < 3) {
+        passwordError.textContent = 'Username must be at least 3 characters.';
+        accountUsernameInput.focus();
         return;
     }
 
-    setBusy(savePasswordButton, 'Updating…', 'Update password', true);
+    if (newPassword || confirmNew || currentPassword) {
+        if (newPassword.length < 8) {
+            passwordError.textContent = 'New password must be at least 8 characters.';
+            newPasswordInput.focus();
+            return;
+        }
+        if (!currentPassword) {
+            passwordError.textContent = 'Enter your current password to set a new password.';
+            currentPasswordInput.focus();
+            return;
+        }
+        if (newPassword !== confirmNew) {
+            passwordError.textContent = 'New passwords do not match.';
+            confirmNewPasswordInput.focus();
+            return;
+        }
+    }
+
+    setBusy(saveProfileAccountButton, 'Saving…', 'Save profile', true);
     try {
-        await request(authApi, {
+        const updated = await request(authApi, {
             method: 'POST',
             body: {
-                action: 'password',
+                action: 'profile',
+                username,
                 current_password: currentPassword,
                 new_password: newPassword,
             },
         });
-        passwordForm.reset();
-        passwordDialog.close();
-        dashboardStatus.textContent = 'Password updated successfully.';
+        currentUser = { id: updated.id, username: updated.username };
+        currentUserBadge.textContent = updated.username;
+        currentUserBadge.hidden = false;
+        currentPasswordInput.value = '';
+        newPasswordInput.value = '';
+        confirmNewPasswordInput.value = '';
+        dashboardStatus.textContent = updated.password_updated
+            ? 'Username and password updated.'
+            : 'Username updated.';
     } catch (error) {
         showRequestError(error, passwordError);
     } finally {
-        setBusy(savePasswordButton, 'Updating…', 'Update password', false);
+        setBusy(saveProfileAccountButton, 'Saving…', 'Save profile', false);
+    }
+});
+
+async function handleImageUpload(fileInput, urlInput, errorEl, previewBox, previewImg) {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    errorEl.textContent = '';
+    try {
+        const dataUrl = await compressImageFile(file);
+        if (dataUrl.length > 1500000) {
+            errorEl.textContent = 'Image is too large even after compression. Try a smaller image or an image URL.';
+            fileInput.value = '';
+            return;
+        }
+        urlInput.value = dataUrl;
+        updateImagePreview(dataUrl, previewBox, previewImg);
+    } catch (error) {
+        errorEl.textContent = error.message;
+        fileInput.value = '';
+    }
+}
+
+profileImageUrlInput.addEventListener('input', () => {
+    updateImagePreview(profileImageUrlInput.value, heroAboutImagePreview, heroAboutImageImg);
+});
+
+profileImageFileInput.addEventListener('change', () => {
+    handleImageUpload(profileImageFileInput, profileImageUrlInput, heroAboutError, heroAboutImagePreview, heroAboutImageImg);
+});
+
+resetProfileImageButton.addEventListener('click', () => {
+    profileImageFileInput.value = '';
+    profileImageUrlInput.value = 'assets/andie-entong.jpg';
+    updateImagePreview('assets/andie-entong.jpg', heroAboutImagePreview, heroAboutImageImg);
+});
+
+heroAboutForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (busy) return;
+
+    const values = new FormData(heroAboutForm);
+    const body = {
+        image_url: values.get('image_url').trim() || 'assets/andie-entong.jpg',
+        hero_role: values.get('hero_role').trim(),
+        about_role_1: values.get('about_role_1').trim(),
+        about_role_2: values.get('about_role_2').trim(),
+        about_bio_1: values.get('about_bio_1').trim(),
+        about_bio_2: values.get('about_bio_2').trim(),
+    };
+
+    heroAboutError.textContent = '';
+    dashboardStatus.textContent = '';
+    setBusy(saveHeroAboutButton, 'Saving…', 'Save Hero & About', true);
+    try {
+        siteProfile = await request(profileApi, { method: 'PUT', body });
+        profileImageFileInput.value = '';
+        renderHeroAbout();
+        dashboardStatus.textContent = 'Hero & About Me updated.';
+    } catch (error) {
+        showRequestError(error, heroAboutError);
+    } finally {
+        setBusy(saveHeroAboutButton, 'Saving…', 'Save Hero & About', false);
     }
 });
 
@@ -589,12 +695,15 @@ newButton.addEventListener('click', () => {
     if (!busy && editor.hidden) showProjectEditor();
 });
 
-closeEditor.addEventListener('click', () => {
+function handleProjectBack() {
     if (busy) return;
     const previousId = editingProjectId;
     hideProjectEditor();
     focusProject(previousId);
-});
+}
+
+closeEditor.addEventListener('click', handleProjectBack);
+backProjectEditor.addEventListener('click', handleProjectBack);
 
 projectList.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-action]');
@@ -626,23 +735,8 @@ clearImageButton.addEventListener('click', () => {
     updateImagePreview('');
 });
 
-imageFileInput.addEventListener('change', async () => {
-    const file = imageFileInput.files?.[0];
-    if (!file) return;
-    editorError.textContent = '';
-    try {
-        const dataUrl = await compressImageFile(file);
-        if (dataUrl.length > 1500000) {
-            editorError.textContent = 'Image is too large even after compression. Try a smaller image or an image URL.';
-            imageFileInput.value = '';
-            return;
-        }
-        imageUrlInput.value = dataUrl;
-        updateImagePreview(dataUrl);
-    } catch (error) {
-        editorError.textContent = error.message;
-        imageFileInput.value = '';
-    }
+imageFileInput.addEventListener('change', () => {
+    handleImageUpload(imageFileInput, imageUrlInput, editorError, imagePreview, imagePreviewImg);
 });
 
 editorForm.addEventListener('submit', async (event) => {
@@ -698,12 +792,15 @@ newMessageButton.addEventListener('click', () => {
     if (!busy && messageEditor.hidden) showMessageEditor();
 });
 
-closeMessageEditor.addEventListener('click', () => {
+function handleMessageBack() {
     if (busy) return;
     const previousId = editingMessageId;
     hideMessageEditor();
     focusMessage(previousId);
-});
+}
+
+closeMessageEditor.addEventListener('click', handleMessageBack);
+backMessageEditor.addEventListener('click', handleMessageBack);
 
 messageList.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-action]');

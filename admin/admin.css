@@ -370,3 +370,128 @@ dialog p { overflow-wrap: anywhere; }
     border: 1px solid var(--border);
     background: var(--canvas);
 }
+
+.shell {
+    inline-size: min(100% - 2 * var(--gutter), 74rem);
+}
+
+.dashboard-layout {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.cms-sidebar {
+    display: grid;
+    gap: 1rem;
+    padding: 1.25rem;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--surface);
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block-end: 0.85rem;
+    border-block-end: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.sidebar-title {
+    font-size: 1.05rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+}
+
+.cms-sidebar .user-badge {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--neon);
+    font-size: 0.8rem;
+}
+
+.sidebar-nav {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.cms-sidebar .tab-button {
+    justify-content: space-between;
+    inline-size: 100%;
+    border-radius: var(--radius);
+    border-color: transparent;
+    background: transparent;
+    color: #e4ede7;
+    text-align: start;
+}
+
+.cms-sidebar .tab-button:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: var(--surface);
+}
+
+.cms-sidebar .tab-button[aria-selected="true"] {
+    background: var(--neon);
+    border-color: var(--neon);
+    color: var(--accent-hover);
+}
+
+.cms-sidebar .tab-count {
+    background: rgba(255, 255, 255, 0.14);
+    color: var(--surface);
+}
+
+.cms-sidebar .tab-button[aria-selected="true"] .tab-count {
+    background: var(--accent);
+    color: var(--neon);
+}
+
+.sidebar-footer {
+    padding-block-start: 0.85rem;
+    border-block-start: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.sidebar-signout {
+    inline-size: 100%;
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--surface);
+}
+
+.sidebar-signout:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: var(--neon);
+    color: var(--neon);
+}
+
+.cms-main {
+    min-inline-size: 0;
+}
+
+.editor-header {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+}
+
+.profile-preview img {
+    inline-size: 5.5rem;
+    block-size: 5.5rem;
+    border-radius: 50%;
+}
+
+@media (min-width: 54rem) {
+    .dashboard-layout {
+        grid-template-columns: 16rem minmax(0, 1fr);
+        gap: 2rem;
+    }
+
+    .cms-sidebar {
+        position: sticky;
+        inset-block-start: 1.5rem;
+    }
+}

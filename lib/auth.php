@@ -251,6 +251,53 @@ function authenticateRequest(PDO $database): ?array
     return null;
 }
 
+function updateAdminProfile(PDO $database, array $session, mixed $usernameInput, mixed $currentInput, mixed $newInput): array
+{
+    if ($session['user_id'] === null) {
+        throw new ApiError('Sign in with a database admin account to update profile details.', 400);
+    }
+
+    $username = validateUsername($usernameInput);
+
+    $existing = $database->prepare('SELECT id FROM admin_users WHERE username = :username AND id != :id');
+    $existing->execute(['username' => $username, 'id' => $session['user_id']]);
+    if ($existing->fetchColumn()) {
+        throw new ApiError('That username is already taken.', 409);
+    }
+
+    $wantsPasswordChange = is_string($newInput) && $newInput !== '';
+    if ($wantsPasswordChange) {
+        $current = is_string($currentInput) ? $currentInput : '';
+        $new = validatePassword($newInput, 'New password');
+
+        $query = $database->prepare('SELECT password_hash FROM admin_users WHERE id = :id');
+        $query->execute(['id' => $session['user_id']]);
+        $hash = $query->fetchColumn();
+        if (!is_string($hash) || !password_verify($current, $hash)) {
+            throw new ApiError('Current password is incorrect.', 422);
+        }
+
+        $update = $database->prepare('UPDATE admin_users SET username = :username, password_hash = :password_hash WHERE id = :id');
+        $update->execute([
+            'id' => $session['user_id'],
+            'username' => $username,
+            'password_hash' => password_hash($new, PASSWORD_DEFAULT),
+        ]);
+    } else {
+        $update = $database->prepare('UPDATE admin_users SET username = :username WHERE id = :id');
+        $update->execute([
+            'id' => $session['user_id'],
+            'username' => $username,
+        ]);
+    }
+
+    return [
+        'id' => $session['user_id'],
+        'username' => $username,
+        'password_updated' => $wantsPasswordChange,
+    ];
+}
+
 function changeAdminPassword(PDO $database, array $session, mixed $currentInput, mixed $newInput): void
 {
     if ($session['user_id'] === null) {

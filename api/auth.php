@@ -55,6 +55,18 @@ runApi(static function (): void {
         respond(201, ['data' => createAdminSession($db, $user)]);
     }
 
+    if ($action === 'profile') {
+        $session = requireAdminSession();
+        $updated = updateAdminProfile(
+            $db,
+            $session,
+            property_exists($input, 'username') ? $input->username : '',
+            property_exists($input, 'current_password') ? $input->current_password : '',
+            property_exists($input, 'new_password') ? $input->new_password : ''
+        );
+        respond(200, ['data' => $updated]);
+    }
+
     if ($action === 'password') {
         $session = requireAdminSession();
         changeAdminPassword(

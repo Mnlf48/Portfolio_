@@ -223,6 +223,17 @@ function initializeDatabase(PDO $database): void
         )$tableOptions"
     );
     $database->exec(
+        "CREATE TABLE IF NOT EXISTS site_profile (
+            id SMALLINT PRIMARY KEY,
+            image_url $imageType,
+            hero_role TEXT NOT NULL,
+            about_role_1 VARCHAR(80) NOT NULL,
+            about_role_2 VARCHAR(80) NOT NULL,
+            about_bio_1 TEXT NOT NULL,
+            about_bio_2 TEXT NOT NULL
+        )$tableOptions"
+    );
+    $database->exec(
         "CREATE TABLE IF NOT EXISTS portfolio_setup (
             name VARCHAR(60) PRIMARY KEY
         )$tableOptions"
@@ -237,6 +248,7 @@ function initializeDatabase(PDO $database): void
 
     seedOnce($database, 'resume-projects', seedResumeProjects(...));
     seedOnce($database, 'contact-info', seedContactInfo(...));
+    seedOnce($database, 'site-profile', seedSiteProfile(...));
 }
 
 function seedOnce(PDO $database, string $name, callable $seed): void
@@ -267,6 +279,22 @@ function seedOnce(PDO $database, string $name, callable $seed): void
         $database->rollBack();
         throw $error;
     }
+}
+
+function seedSiteProfile(PDO $database): void
+{
+    $insert = $database->prepare(
+        'INSERT INTO site_profile (id, image_url, hero_role, about_role_1, about_role_2, about_bio_1, about_bio_2)
+        VALUES (1, :image_url, :hero_role, :about_role_1, :about_role_2, :about_bio_1, :about_bio_2)'
+    );
+    $insert->execute([
+        'image_url' => 'assets/andie-entong.jpg',
+        'hero_role' => 'I’m a junior developer and computer science student at Western Mindanao State University. I build web and Android projects and am looking for on-the-job training in software development.',
+        'about_role_1' => 'Junior Developer',
+        'about_role_2' => '3rd Year',
+        'about_bio_1' => 'I’m Andie Entong, a computer science student and junior web developer. At ITMonsters Production Co., I combine full-stack web development and database management with business operations.',
+        'about_bio_2' => 'I’ve used HTML, CSS, JavaScript, PHP, and MySQL in academic and professional projects. I work with teams to coordinate projects and solve problems as they come up.',
+    ]);
 }
 
 function seedContactInfo(PDO $database): void

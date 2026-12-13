@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/lib/database.php';
 require_once __DIR__ . '/lib/projects.php';
 require_once __DIR__ . '/lib/contact.php';
+require_once __DIR__ . '/lib/profile.php';
 
 header('Cache-Control: no-cache');
 
@@ -22,12 +23,23 @@ try {
     $projects = \Portfolio\listProjects($db, false);
     usort($projects, static fn (array $first, array $second): int => hasYcbScreenshot($second) <=> hasYcbScreenshot($first));
     $contactInfo = \Portfolio\getContactInfo($db);
+    $siteProfile = \Portfolio\getSiteProfile($db);
     $projectsUnavailable = false;
 } catch (Throwable $error) {
     error_log('Portfolio database unavailable: ' . get_class($error));
     $projects = [];
     $contactInfo = \Portfolio\defaultContactInfo();
+    $siteProfile = \Portfolio\defaultSiteProfile();
     $projectsUnavailable = true;
+}
+
+$profileImageUrl = $siteProfile['image_url'] ?: 'assets/andie-entong.jpg';
+$aboutRoles = implode('|', array_values(array_filter([
+    trim((string) ($siteProfile['about_role_1'] ?? '')),
+    trim((string) ($siteProfile['about_role_2'] ?? '')),
+], static fn (string $role): bool => $role !== '')));
+if ($aboutRoles === '') {
+    $aboutRoles = 'Junior Developer|3rd Year';
 }
 
 $envEmail = getenv('PORTFOLIO_CONTACT_EMAIL');
@@ -103,14 +115,14 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
                             <span class="hero-name-line" data-hero-phrase>Andie</span>
                             <span class="hero-name-line"><span data-hero-phrase>Entong</span><span class="hero-period" aria-hidden="true">.</span></span>
                         </h1>
-                        <p class="hero-role">I’m a junior developer and computer science student at Western Mindanao State University. I build web and Android projects and am looking for on-the-job training in software development.</p>
+                        <p class="hero-role"><?= escape($siteProfile['hero_role']) ?></p>
                         <div class="hero-actions">
                             <a class="button hero-primary" href="#work">View Projects <span aria-hidden="true">↓</span></a>
                             <a class="button hero-secondary" href="#about">About Me</a>
                         </div>
                     </div>
                     <div class="hero-avatar">
-                        <img src="assets/andie-entong.jpg" alt="Portrait of Andie Entong">
+                        <img src="<?= escape($profileImageUrl) ?>" alt="Portrait of Andie Entong">
                     </div>
                 </div>
                 <div class="hero-footer">
@@ -144,19 +156,21 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
                 <div class="about-me">
                     <div class="about-profile">
                         <div class="about-image-box">
-                            <img src="assets/andie-entong.jpg" alt="Portrait of Andie Entong">
+                            <img src="<?= escape($profileImageUrl) ?>" alt="Portrait of Andie Entong">
                         </div>
                     </div>
                     <div class="about-description">
                         <div class="about-name-role">
                             <h3>Andie Entong</h3>
                             <div class="about-role">
-                                <p aria-label="Junior Developer, 3rd Year"><span class="about-role-typed" data-roles="Junior Developer|3rd Year">Junior Developer</span><span class="about-role-cursor" aria-hidden="true"></span></p>
+                                <p aria-label="<?= escape(str_replace('|', ', ', $aboutRoles)) ?>"><span class="about-role-typed" data-roles="<?= escape($aboutRoles) ?>"><?= escape($siteProfile['about_role_1'] ?: 'Junior Developer') ?></span><span class="about-role-cursor" aria-hidden="true"></span></p>
                             </div>
                         </div>
                         <div class="about-bio">
-                            <p>I’m Andie Entong, a computer science student and junior web developer. At ITMonsters Production Co., I combine full-stack web development and database management with business operations.</p>
-                            <p>I’ve used HTML, CSS, JavaScript, PHP, and MySQL in academic and professional projects. I work with teams to coordinate projects and solve problems as they come up.</p>
+                            <p><?= escape($siteProfile['about_bio_1']) ?></p>
+                            <?php if (trim((string) ($siteProfile['about_bio_2'] ?? '')) !== ''): ?>
+                                <p><?= escape($siteProfile['about_bio_2']) ?></p>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
