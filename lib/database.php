@@ -133,10 +133,20 @@ function database(): PDO
         }
 
         $options[PDO::ATTR_EMULATE_PREPARES] = false;
-        $mysqlCa = getenv('PORTFOLIO_DB_SSL_CA');
-        if (str_starts_with($dsn, 'mysql:') && $mysqlCa !== false && $mysqlCa !== '') {
-            $options[PDO::MYSQL_ATTR_SSL_CA] = $mysqlCa;
-            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+        if (str_starts_with($dsn, 'mysql:')) {
+            $mysqlCa = getenv('PORTFOLIO_DB_SSL_CA');
+            if (($mysqlCa === false || $mysqlCa === '') && (getenv('PORTFOLIO_DB_SSL') === '1' || str_contains($dsn, 'tidbcloud.com'))) {
+                foreach (['/etc/ssl/cert.pem', '/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt'] as $candidate) {
+                    if (is_file($candidate)) {
+                        $mysqlCa = $candidate;
+                        break;
+                    }
+                }
+            }
+            if ($mysqlCa !== false && $mysqlCa !== '') {
+                $options[PDO::MYSQL_ATTR_SSL_CA] = $mysqlCa;
+                $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+            }
         }
         $database = new PDO($dsn, $user, $password, $options);
     }

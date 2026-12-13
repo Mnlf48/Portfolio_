@@ -105,9 +105,10 @@
     justify-self: center;
     inline-size: min(100%, clamp(12rem, 27vw, 23rem));
     aspect-ratio: 1;
-    border: 2px solid rgba(57, 255, 106, .55);
+    border: none;
     border-radius: 50%;
-    background: rgba(255, 255, 255, .04);
+    overflow: hidden;
+    background: var(--hero-navy);
     color: var(--hero-coral);
 }
 
@@ -176,12 +177,21 @@
     .hero-body {
         grid-template-columns: minmax(0, 1fr);
         align-content: center;
-        row-gap: clamp(1.15rem, 4svh, 2.25rem);
+        justify-items: stretch;
+        row-gap: clamp(1rem, 3.2svh, 1.75rem);
     }
 
-    .hero-role { margin-block-start: .95rem; }
-    .hero-actions { margin-block-start: 1.15rem; }
-    .hero-avatar { inline-size: min(100%, clamp(6rem, 23svh, 11rem)); }
+    .hero-avatar {
+        order: -1;
+        justify-self: center;
+        inline-size: min(100%, clamp(6.75rem, 19svh, 9.75rem));
+    }
+
+    .hero-role { margin-block-start: .85rem; }
+    .hero-actions { margin-block-start: 1.05rem; }
+    .hero-socials a { inline-size: 2.35rem; block-size: 2.35rem; }
+    .hero-socials svg { inline-size: 1.35rem; block-size: 1.35rem; }
+    .hero-email { font-size: .88rem; min-block-size: 2.35rem; }
 }
 
 @media (max-width: 24rem) {
@@ -190,9 +200,9 @@
     .hero-role, .hero-actions { margin-block-start: .75rem; }
     .hero-role { line-height: 1.43; }
     .hero .button { padding-inline: .75rem; font-size: .9rem; }
-    .hero-avatar { inline-size: min(100%, clamp(4.35rem, 13svh, 7rem)); }
+    .hero-avatar { inline-size: min(100%, clamp(5.25rem, 14svh, 7.25rem)); }
     .hero-footer { column-gap: .2rem; padding-block-start: .25rem; }
-    .hero-email { font-size: .875rem; }
+    .hero-email { font-size: .82rem; }
 }
 
 @media (min-width: 48rem) and (max-height: 34rem) {

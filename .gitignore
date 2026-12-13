@@ -1,0 +1,8 @@
+.env
+.env.*
+.vercel/
+*.sqlite
+*.sqlite-*
+
+.vercel
+.env*
