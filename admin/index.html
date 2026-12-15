@@ -70,9 +70,11 @@
                 </div>
                 <nav class="sidebar-nav" role="tablist" aria-label="CMS sections" aria-orientation="vertical">
                     <button class="tab-button" id="tab-projects" type="button" role="tab" aria-selected="true" aria-controls="panel-projects">Projects</button>
+                    <button class="tab-button" id="tab-skills" type="button" role="tab" aria-selected="false" aria-controls="panel-skills">Skills <span class="tab-count" id="skills-count">0</span></button>
                     <button class="tab-button" id="tab-messages" type="button" role="tab" aria-selected="false" aria-controls="panel-messages">Messages <span class="tab-count" id="messages-count">0</span></button>
-                    <button class="tab-button" id="tab-contact-info" type="button" role="tab" aria-selected="false" aria-controls="panel-contact-info">Contact Info</button>
                     <button class="tab-button" id="tab-hero-about" type="button" role="tab" aria-selected="false" aria-controls="panel-hero-about">Hero &amp; About</button>
+                    <button class="tab-button" id="tab-menu-footer" type="button" role="tab" aria-selected="false" aria-controls="panel-menu-footer">Menu &amp; Footer</button>
+                    <button class="tab-button" id="tab-contact-info" type="button" role="tab" aria-selected="false" aria-controls="panel-contact-info">Contact Info</button>
                     <button class="tab-button" id="tab-profile" type="button" role="tab" aria-selected="false" aria-controls="panel-profile">Profile</button>
                 </nav>
                 <div class="sidebar-footer">
@@ -276,6 +278,97 @@
                 </section>
             </section>
 
+            <section class="panel" id="panel-skills" role="tabpanel" aria-labelledby="tab-skills" hidden>
+                <div class="panel-header">
+                    <h2>Manage Skills</h2>
+                    <button class="button primary" id="new-skill-button" type="button">Add skill</button>
+                </div>
+
+                <section class="editor" id="skill-editor" aria-labelledby="skill-editor-heading" hidden>
+                    <div class="editor-header">
+                        <button class="button" id="back-skill-editor" type="button">← Back</button>
+                        <h2 id="skill-editor-heading">Add skill</h2>
+                    </div>
+                    <form id="skill-form" method="post">
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="skill-name">Skill name <span class="required-note">(required)</span></label>
+                                <input id="skill-name" name="name" maxlength="80" required>
+                            </div>
+                            <div class="field">
+                                <label for="skill-sort-order">Sort order</label>
+                                <input id="skill-sort-order" name="sort_order" type="number" min="0" max="9999" value="1">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="skill-icon-preset">Choose built-in SVG icon</label>
+                            <select id="skill-icon-preset">
+                                <option value="">— Custom upload, SVG code, or URL below —</option>
+                                <option value="assets/icons/python.svg">Python</option>
+                                <option value="assets/icons/java.svg">Java</option>
+                                <option value="assets/icons/cplusplus.svg">C++</option>
+                                <option value="assets/icons/csharp.svg">C#</option>
+                                <option value="assets/icons/javascript.svg">JavaScript</option>
+                                <option value="assets/icons/php.svg">PHP</option>
+                                <option value="assets/icons/sql.svg">SQL</option>
+                                <option value="assets/icons/html5.svg">HTML5</option>
+                                <option value="assets/icons/css3.svg">CSS3</option>
+                                <option value="assets/icons/react.svg">React</option>
+                                <option value="assets/icons/angular.svg">Angular</option>
+                                <option value="assets/icons/laravel.svg">Laravel</option>
+                                <option value="assets/icons/nodejs.svg">Node.js</option>
+                                <option value="assets/icons/mysql.svg">MySQL</option>
+                                <option value="assets/icons/postgresql.svg">PostgreSQL</option>
+                                <option value="assets/icons/mongodb.svg">MongoDB</option>
+                                <option value="assets/icons/sqlserver.svg">SQL Server</option>
+                                <option value="assets/icons/vscode.svg">Visual Studio Code</option>
+                                <option value="assets/icons/git.svg">Git/GitHub</option>
+                                <option value="assets/icons/figma.svg">Figma</option>
+                                <option value="assets/icons/adobe.svg">Adobe Creative Suite</option>
+                                <option value="assets/icons/androidstudio.svg">Android Studio</option>
+                                <option value="assets/icons/google.svg">Google Workspace</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="skill-icon-file">Or upload SVG / PNG / WebP icon</label>
+                            <div class="image-input-group">
+                                <input id="skill-icon-file" type="file" accept="image/svg+xml,image/png,image/jpeg,image/webp,image/gif">
+                                <textarea id="skill-icon" name="icon" rows="3" maxlength="250000" placeholder="assets/icons/php.svg, https://..., or paste <svg>...</svg> markup" required></textarea>
+                            </div>
+                            <p class="hint">SVG markup is sanitized automatically on save.</p>
+                            <div class="image-preview skill-preview" id="skill-icon-preview" hidden>
+                                <img id="skill-icon-preview-img" alt="Selected skill icon preview">
+                            </div>
+                        </div>
+                        <label class="checkbox" for="skill-visible">
+                            <input id="skill-visible" name="visible" type="checkbox" checked>
+                            Show on the portfolio
+                        </label>
+                        <p class="message error" id="skill-editor-error" role="alert"></p>
+                        <div class="actions editor-actions">
+                            <button class="button primary" id="save-skill-button" type="submit">Save skill</button>
+                            <button class="button" id="close-skill-editor" type="button">Cancel</button>
+                        </div>
+                    </form>
+                </section>
+
+                <p class="empty" id="empty-skills" hidden>No skills yet. Select Add skill to create one.</p>
+                <ul class="project-list" id="skills" aria-label="Portfolio skills"></ul>
+                <template id="skill-row">
+                    <li class="project-row">
+                        <div class="project-info">
+                            <img class="skill-thumb" alt="" width="32" height="32">
+                            <h3 class="project-name"></h3>
+                            <span class="project-status"></span>
+                        </div>
+                        <div class="actions">
+                            <button class="button" type="button" data-action="edit">Edit</button>
+                            <button class="button subtle-danger" type="button" data-action="delete">Delete</button>
+                        </div>
+                    </li>
+                </template>
+            </section>
+
             <section class="panel" id="panel-hero-about" role="tabpanel" aria-labelledby="tab-hero-about" hidden>
                 <div class="panel-header">
                     <h2>Hero &amp; About Me</h2>
@@ -294,9 +387,53 @@
                                 <button class="button" id="reset-profile-image-button" type="button">Use default photo</button>
                             </div>
                         </div>
+
+                        <h3 class="section-subhead">Hero Section</h3>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="site-hero-greeting">Greeting line</label>
+                                <input id="site-hero-greeting" name="hero_greeting" maxlength="80">
+                            </div>
+                            <div class="field">
+                                <label for="site-facebook-url">Facebook URL</label>
+                                <input id="site-facebook-url" name="facebook_url" type="url" maxlength="2048" inputmode="url">
+                            </div>
+                        </div>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="site-hero-first-name">First name <span class="required-note">(required)</span></label>
+                                <input id="site-hero-first-name" name="hero_first_name" maxlength="80" required>
+                            </div>
+                            <div class="field">
+                                <label for="site-hero-last-name">Last name</label>
+                                <input id="site-hero-last-name" name="hero_last_name" maxlength="80">
+                            </div>
+                        </div>
                         <div class="field">
                             <label for="site-hero-role">Hero bio <span class="required-note">(required)</span></label>
                             <textarea id="site-hero-role" name="hero_role" rows="3" maxlength="1000" required></textarea>
+                        </div>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="site-hero-primary-label">Primary button text</label>
+                                <input id="site-hero-primary-label" name="hero_primary_label" maxlength="60">
+                            </div>
+                            <div class="field">
+                                <label for="site-hero-secondary-label">Secondary button text</label>
+                                <input id="site-hero-secondary-label" name="hero_secondary_label" maxlength="60">
+                            </div>
+                        </div>
+
+                        <h3 class="section-subhead">About Me Section</h3>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="site-about-heading">Section heading <span class="required-note">(required)</span></label>
+                                <input id="site-about-heading" name="about_heading" maxlength="80" required>
+                            </div>
+                            <div class="field">
+                                <label for="site-about-name">Display name <span class="required-note">(required)</span></label>
+                                <input id="site-about-name" name="about_name" maxlength="120" required>
+                            </div>
                         </div>
                         <div class="field-grid">
                             <div class="field">
@@ -319,6 +456,99 @@
                         <p class="message error" id="hero-about-error" role="alert"></p>
                         <div class="actions editor-actions">
                             <button class="button primary" id="save-hero-about-button" type="submit">Save Hero &amp; About</button>
+                        </div>
+                    </form>
+                </section>
+            </section>
+
+            <section class="panel" id="panel-menu-footer" role="tabpanel" aria-labelledby="tab-menu-footer" hidden>
+                <div class="panel-header">
+                    <h2>Menu &amp; Footer</h2>
+                </div>
+                <section class="editor editor-inline">
+                    <form id="menu-footer-form" method="post">
+                        <h3 class="section-subhead">Navbar &amp; Menu Overlay</h3>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="set-nav-brand">Navbar brand <span class="required-note">(required)</span></label>
+                                <input id="set-nav-brand" name="nav_brand" maxlength="80" required>
+                            </div>
+                            <div class="field">
+                                <label for="set-nav-credit">Navbar subtitle</label>
+                                <input id="set-nav-credit" name="nav_credit" maxlength="80">
+                            </div>
+                        </div>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="set-menu-watermark">Menu watermark text</label>
+                                <input id="set-menu-watermark" name="menu_watermark" maxlength="80">
+                            </div>
+                            <div class="field">
+                                <label for="set-nav-cta-label">Top CTA button <span class="required-note">(required)</span></label>
+                                <input id="set-nav-cta-label" name="nav_cta_label" maxlength="60" required>
+                            </div>
+                        </div>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="set-nav-home-label">Home link label</label>
+                                <input id="set-nav-home-label" name="nav_home_label" maxlength="60" required>
+                            </div>
+                            <div class="field">
+                                <label for="set-nav-about-label">About link label</label>
+                                <input id="set-nav-about-label" name="nav_about_label" maxlength="60" required>
+                            </div>
+                            <div class="field">
+                                <label for="set-nav-projects-label">Projects link label</label>
+                                <input id="set-nav-projects-label" name="nav_projects_label" maxlength="60" required>
+                            </div>
+                            <div class="field">
+                                <label for="set-nav-skills-label">Skills link label</label>
+                                <input id="set-nav-skills-label" name="nav_skills_label" maxlength="60" required>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="set-nav-contact-label">Contact link label</label>
+                            <input id="set-nav-contact-label" name="nav_contact_label" maxlength="60" required>
+                        </div>
+
+                        <h3 class="section-subhead">Footer Section</h3>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="set-footer-brand">Footer brand <span class="required-note">(required)</span></label>
+                                <input id="set-footer-brand" name="footer_brand" maxlength="80" required>
+                            </div>
+                            <div class="field">
+                                <label for="set-footer-role">Footer role text</label>
+                                <input id="set-footer-role" name="footer_role" maxlength="120">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="set-footer-tagline">Footer tagline</label>
+                            <input id="set-footer-tagline" name="footer_tagline" maxlength="255">
+                        </div>
+                        <div class="field">
+                            <label for="set-footer-detail-1-title">Detail 1 heading <span class="required-note">(required)</span></label>
+                            <input id="set-footer-detail-1-title" name="footer_detail_1_title" maxlength="100" required>
+                        </div>
+                        <div class="field">
+                            <label for="set-footer-detail-1-body">Detail 1 text <span class="required-note">(required)</span></label>
+                            <textarea id="set-footer-detail-1-body" name="footer_detail_1_body" rows="2" maxlength="1000" required></textarea>
+                        </div>
+                        <div class="field">
+                            <label for="set-footer-detail-2-title">Detail 2 heading <span class="required-note">(required)</span></label>
+                            <input id="set-footer-detail-2-title" name="footer_detail_2_title" maxlength="100" required>
+                        </div>
+                        <div class="field">
+                            <label for="set-footer-detail-2-body">Detail 2 text <span class="required-note">(required)</span></label>
+                            <textarea id="set-footer-detail-2-body" name="footer_detail_2_body" rows="2" maxlength="1000" required></textarea>
+                        </div>
+                        <div class="field">
+                            <label for="set-footer-copyright">Copyright line <span class="required-note">(required)</span></label>
+                            <input id="set-footer-copyright" name="footer_copyright" maxlength="160" required>
+                        </div>
+                        <p class="message error" id="menu-footer-error" role="alert"></p>
+                        <div class="actions editor-actions">
+                            <button class="button primary" id="save-menu-footer-button" type="submit">Save Menu &amp; Footer</button>
                         </div>
                     </form>
                 </section>

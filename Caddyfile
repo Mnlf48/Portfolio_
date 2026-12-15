@@ -11,7 +11,7 @@
         X-Frame-Options "DENY"
     }
 
-    @phpRoutes path / /index.php /api/health.php /api/auth.php /api/projects.php /api/contact.php /api/profile.php
+    @phpRoutes path / /index.php /api/health.php /api/auth.php /api/projects.php /api/contact.php /api/profile.php /api/skills.php /api/settings.php
     handle @phpRoutes {
         php_server
     }

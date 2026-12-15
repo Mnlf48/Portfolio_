@@ -39,6 +39,16 @@
       "key": "created_message_id",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "skill_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "created_skill_id",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -572,7 +582,253 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"image_url\": \"assets/andie-entong.jpg\",\n  \"hero_role\": \"I’m a junior developer and computer science student at Western Mindanao State University. I build web and Android projects and am looking for on-the-job training in software development.\",\n  \"about_role_1\": \"Junior Developer\",\n  \"about_role_2\": \"3rd Year\",\n  \"about_bio_1\": \"I’m Andie Entong, a computer science student and junior web developer. At ITMonsters Production Co., I combine full-stack web development and database management with business operations.\",\n  \"about_bio_2\": \"I’ve used HTML, CSS, JavaScript, PHP, and MySQL in academic and professional projects. I work with teams to coordinate projects and solve problems as they come up.\"\n}",
+              "raw": "{\n  \"image_url\": \"assets/andie-entong.jpg\",\n  \"hero_greeting\": \"Hi, I’m\",\n  \"hero_first_name\": \"Andie\",\n  \"hero_last_name\": \"Entong\",\n  \"hero_role\": \"I’m a junior developer and computer science student at Western Mindanao State University. I build web and Android projects and am looking for on-the-job training in software development.\",\n  \"hero_primary_label\": \"View Projects\",\n  \"hero_secondary_label\": \"About Me\",\n  \"facebook_url\": \"https://www.facebook.com/andieadrian.entong.9/\",\n  \"about_heading\": \"About Me\",\n  \"about_name\": \"Andie Entong\",\n  \"about_role_1\": \"Junior Developer\",\n  \"about_role_2\": \"3rd Year\",\n  \"about_bio_1\": \"I’m Andie Entong, a computer science student and junior web developer. At ITMonsters Production Co., I combine full-stack web development and database management with business operations.\",\n  \"about_bio_2\": \"I’ve used HTML, CSS, JavaScript, PHP, and MySQL in academic and professional projects. I work with teams to coordinate projects and solve problems as they come up.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Skills CRUD",
+      "item": [
+        {
+          "name": "Get visible skills (public)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/api/skills.php"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "const skills = pm.response.json().data;",
+                  "pm.test(\"Returns visible skills array\", () => pm.expect(skills).to.be.an(\"array\"));",
+                  "if (skills.length > 0) pm.collectionVariables.set(\"skill_id\", String(skills[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get a skill by ID",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/api/skills.php?id={{skill_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns requested skill\", () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get(\"skill_id\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a skill (admin)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/skills.php",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Skill\",\n  \"icon\": \"assets/icons/php.svg\",\n  \"sort_order\": 99,\n  \"visible\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"created_skill_id\", String(pm.response.json().data.id));",
+                  "} else {",
+                  "    pm.collectionVariables.unset(\"created_skill_id\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update the skill (admin)",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/skills.php?id={{created_skill_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Skill (edited)\",\n  \"icon\": \"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" viewBox=\\\"0 0 24 24\\\"><circle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"10\\\" fill=\\\"#39ff6a\\\"/></svg>\",\n  \"sort_order\": 100,\n  \"visible\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Sanitizes SVG into base64 data URI\", () => pm.expect(pm.response.json().data.icon).to.include(\"data:image/svg+xml;base64,\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the skill (admin)",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/skills.php?id={{created_skill_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 204\", () => pm.response.to.have.status(204));",
+                  "if (pm.response.code === 204) pm.collectionVariables.unset(\"created_skill_id\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Menu & Footer Settings",
+      "item": [
+        {
+          "name": "Get Menu & Footer settings (public)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/api/settings.php"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Includes nav_brand and footer_brand\", () => {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.nav_brand).to.be.a(\"string\");",
+                  "    pm.expect(data.footer_brand).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Menu & Footer settings (admin)",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/settings.php",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nav_brand\": \"Portfolio\",\n  \"nav_credit\": \"by Andie Entong\",\n  \"menu_watermark\": \"Portfolio\",\n  \"nav_cta_label\": \"Get in touch\",\n  \"nav_home_label\": \"Home\",\n  \"nav_about_label\": \"About Me\",\n  \"nav_projects_label\": \"Projects\",\n  \"nav_skills_label\": \"Skills\",\n  \"nav_contact_label\": \"Contact Me\",\n  \"footer_brand\": \"Andie Entong\",\n  \"footer_role\": \"Junior Web & Android Developer\",\n  \"footer_tagline\": \"Building clean web & mobile solutions.\",\n  \"footer_detail_1_title\": \"Focus & stack\",\n  \"footer_detail_1_body\": \"Full-stack web and Android development using PHP, JavaScript, React, MySQL, Java, and Kotlin.\",\n  \"footer_detail_2_title\": \"Education & OJT\",\n  \"footer_detail_2_body\": \"BS Computer Science student at Western Mindanao State University, open to OJT and junior software roles.\",\n  \"footer_copyright\": \"© 2026 Andie Entong. All rights reserved.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

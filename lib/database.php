@@ -174,7 +174,7 @@ function database(): PDO
 function initializeDatabase(PDO $database): void
 {
     try {
-        $ready = $database->query("SELECT 1 FROM portfolio_setup WHERE name = 'schema-v2'")->fetchColumn();
+        $ready = $database->query("SELECT 1 FROM portfolio_setup WHERE name = 'schema-v3'")->fetchColumn();
         if ($ready) {
             return;
         }
@@ -251,11 +251,60 @@ function initializeDatabase(PDO $database): void
         "CREATE TABLE IF NOT EXISTS site_profile (
             id SMALLINT PRIMARY KEY,
             image_url $imageType,
+            hero_greeting VARCHAR(80),
+            hero_first_name VARCHAR(80),
+            hero_last_name VARCHAR(80),
             hero_role TEXT NOT NULL,
+            hero_primary_label VARCHAR(60),
+            hero_secondary_label VARCHAR(60),
+            facebook_url VARCHAR(2048),
+            about_heading VARCHAR(80),
+            about_name VARCHAR(120),
             about_role_1 VARCHAR(80) NOT NULL,
             about_role_2 VARCHAR(80) NOT NULL,
             about_bio_1 TEXT NOT NULL,
             about_bio_2 TEXT NOT NULL
+        )$tableOptions"
+    );
+    ensureTableColumns($database, 'site_profile', [
+        'hero_greeting' => 'VARCHAR(80)',
+        'hero_first_name' => 'VARCHAR(80)',
+        'hero_last_name' => 'VARCHAR(80)',
+        'hero_primary_label' => 'VARCHAR(60)',
+        'hero_secondary_label' => 'VARCHAR(60)',
+        'facebook_url' => 'VARCHAR(2048)',
+        'about_heading' => 'VARCHAR(80)',
+        'about_name' => 'VARCHAR(120)',
+    ]);
+    $database->exec(
+        "CREATE TABLE IF NOT EXISTS skills (
+            id $id,
+            name VARCHAR(80) NOT NULL,
+            icon $imageType NOT NULL,
+            sort_order INTEGER NOT NULL,
+            visible SMALLINT NOT NULL
+        )$tableOptions"
+    );
+    $database->exec(
+        "CREATE TABLE IF NOT EXISTS site_settings (
+            id SMALLINT PRIMARY KEY,
+            nav_brand VARCHAR(80) NOT NULL,
+            nav_credit VARCHAR(80) NOT NULL,
+            menu_watermark VARCHAR(80) NOT NULL,
+            nav_cta_label VARCHAR(60) NOT NULL,
+            nav_home_label VARCHAR(60) NOT NULL,
+            nav_about_label VARCHAR(60) NOT NULL,
+            nav_projects_label VARCHAR(60) NOT NULL,
+            nav_skills_label VARCHAR(60) NOT NULL,
+            nav_contact_label VARCHAR(60) NOT NULL,
+            footer_brand VARCHAR(80) NOT NULL,
+            footer_role VARCHAR(120) NOT NULL,
+            footer_tagline VARCHAR(255) NOT NULL,
+            footer_detail_1_title VARCHAR(100) NOT NULL,
+            footer_detail_1_body TEXT NOT NULL,
+            footer_detail_2_title VARCHAR(100) NOT NULL,
+            footer_detail_2_body TEXT NOT NULL,
+            footer_copyright VARCHAR(160) NOT NULL
         )$tableOptions"
     );
     $database->exec(
@@ -274,7 +323,20 @@ function initializeDatabase(PDO $database): void
     seedOnce($database, 'resume-projects', seedResumeProjects(...));
     seedOnce($database, 'contact-info', seedContactInfo(...));
     seedOnce($database, 'site-profile', seedSiteProfile(...));
-    seedOnce($database, 'schema-v2', static function (): void {});
+    seedOnce($database, 'default-skills', seedDefaultSkills(...));
+    seedOnce($database, 'site-settings', seedSiteSettings(...));
+    seedOnce($database, 'schema-v3', static function (): void {});
+}
+
+function ensureTableColumns(PDO $database, string $table, array $columns): void
+{
+    foreach ($columns as $column => $definition) {
+        try {
+            $database->query("SELECT $column FROM $table LIMIT 0");
+        } catch (\Throwable) {
+            $database->exec("ALTER TABLE $table ADD COLUMN $column $definition");
+        }
+    }
 }
 
 function seedOnce(PDO $database, string $name, callable $seed): void
@@ -310,16 +372,102 @@ function seedOnce(PDO $database, string $name, callable $seed): void
 function seedSiteProfile(PDO $database): void
 {
     $insert = $database->prepare(
-        'INSERT INTO site_profile (id, image_url, hero_role, about_role_1, about_role_2, about_bio_1, about_bio_2)
-        VALUES (1, :image_url, :hero_role, :about_role_1, :about_role_2, :about_bio_1, :about_bio_2)'
+        'INSERT INTO site_profile (id, image_url, hero_greeting, hero_first_name, hero_last_name, hero_role, hero_primary_label, hero_secondary_label, facebook_url, about_heading, about_name, about_role_1, about_role_2, about_bio_1, about_bio_2)
+        VALUES (1, :image_url, :hero_greeting, :hero_first_name, :hero_last_name, :hero_role, :hero_primary_label, :hero_secondary_label, :facebook_url, :about_heading, :about_name, :about_role_1, :about_role_2, :about_bio_1, :about_bio_2)'
     );
     $insert->execute([
         'image_url' => 'assets/andie-entong.jpg',
+        'hero_greeting' => 'Hi, I’m',
+        'hero_first_name' => 'Andie',
+        'hero_last_name' => 'Entong',
         'hero_role' => 'I’m a junior developer and computer science student at Western Mindanao State University. I build web and Android projects and am looking for on-the-job training in software development.',
+        'hero_primary_label' => 'View Projects',
+        'hero_secondary_label' => 'About Me',
+        'facebook_url' => 'https://www.facebook.com/andieadrian.entong.9/',
+        'about_heading' => 'About Me',
+        'about_name' => 'Andie Entong',
         'about_role_1' => 'Junior Developer',
         'about_role_2' => '3rd Year',
         'about_bio_1' => 'I’m Andie Entong, a computer science student and junior web developer. At ITMonsters Production Co., I combine full-stack web development and database management with business operations.',
         'about_bio_2' => 'I’ve used HTML, CSS, JavaScript, PHP, and MySQL in academic and professional projects. I work with teams to coordinate projects and solve problems as they come up.',
+    ]);
+}
+
+function seedDefaultSkills(PDO $database): void
+{
+    $defaults = [
+        ['Python', 'assets/icons/python.svg'],
+        ['Java', 'assets/icons/java.svg'],
+        ['C++', 'assets/icons/cplusplus.svg'],
+        ['C#', 'assets/icons/csharp.svg'],
+        ['JavaScript', 'assets/icons/javascript.svg'],
+        ['PHP', 'assets/icons/php.svg'],
+        ['SQL', 'assets/icons/sql.svg'],
+        ['HTML5', 'assets/icons/html5.svg'],
+        ['CSS3', 'assets/icons/css3.svg'],
+        ['React', 'assets/icons/react.svg'],
+        ['Angular', 'assets/icons/angular.svg'],
+        ['Laravel', 'assets/icons/laravel.svg'],
+        ['Node.js', 'assets/icons/nodejs.svg'],
+        ['MySQL', 'assets/icons/mysql.svg'],
+        ['PostgreSQL', 'assets/icons/postgresql.svg'],
+        ['MongoDB', 'assets/icons/mongodb.svg'],
+        ['SQL Server', 'assets/icons/sqlserver.svg'],
+        ['Visual Studio Code', 'assets/icons/vscode.svg'],
+        ['Git/GitHub', 'assets/icons/git.svg'],
+        ['Figma', 'assets/icons/figma.svg'],
+        ['Adobe Creative Suite', 'assets/icons/adobe.svg'],
+        ['Android Studio', 'assets/icons/androidstudio.svg'],
+        ['Google Workspace', 'assets/icons/google.svg'],
+    ];
+
+    $insert = $database->prepare(
+        'INSERT INTO skills (name, icon, sort_order, visible) VALUES (:name, :icon, :sort_order, 1)'
+    );
+    foreach ($defaults as $index => [$name, $icon]) {
+        $insert->execute([
+            'name' => $name,
+            'icon' => $icon,
+            'sort_order' => $index + 1,
+        ]);
+    }
+}
+
+function seedSiteSettings(PDO $database): void
+{
+    $insert = $database->prepare(
+        'INSERT INTO site_settings (
+            id, nav_brand, nav_credit, menu_watermark, nav_cta_label,
+            nav_home_label, nav_about_label, nav_projects_label, nav_skills_label, nav_contact_label,
+            footer_brand, footer_role, footer_tagline,
+            footer_detail_1_title, footer_detail_1_body,
+            footer_detail_2_title, footer_detail_2_body, footer_copyright
+        ) VALUES (
+            1, :nav_brand, :nav_credit, :menu_watermark, :nav_cta_label,
+            :nav_home_label, :nav_about_label, :nav_projects_label, :nav_skills_label, :nav_contact_label,
+            :footer_brand, :footer_role, :footer_tagline,
+            :footer_detail_1_title, :footer_detail_1_body,
+            :footer_detail_2_title, :footer_detail_2_body, :footer_copyright
+        )'
+    );
+    $insert->execute([
+        'nav_brand' => 'Portfolio',
+        'nav_credit' => 'by Andie Entong',
+        'menu_watermark' => 'Portfolio',
+        'nav_cta_label' => 'Get in touch',
+        'nav_home_label' => 'Home',
+        'nav_about_label' => 'About Me',
+        'nav_projects_label' => 'Projects',
+        'nav_skills_label' => 'Skills',
+        'nav_contact_label' => 'Contact Me',
+        'footer_brand' => 'Andie Entong',
+        'footer_role' => 'Junior Web & Android Developer',
+        'footer_tagline' => 'Building clean web & mobile solutions.',
+        'footer_detail_1_title' => 'Focus & stack',
+        'footer_detail_1_body' => 'Full-stack web and Android development using PHP, JavaScript, React, MySQL, Java, and Kotlin.',
+        'footer_detail_2_title' => 'Education & OJT',
+        'footer_detail_2_body' => 'BS Computer Science student at Western Mindanao State University, open to OJT and junior software roles.',
+        'footer_copyright' => '© ' . gmdate('Y') . ' Andie Entong. All rights reserved.',
     ]);
 }
 

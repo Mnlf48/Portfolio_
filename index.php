@@ -5,6 +5,8 @@ require_once __DIR__ . '/lib/database.php';
 require_once __DIR__ . '/lib/projects.php';
 require_once __DIR__ . '/lib/contact.php';
 require_once __DIR__ . '/lib/profile.php';
+require_once __DIR__ . '/lib/skills.php';
+require_once __DIR__ . '/lib/settings.php';
 
 header('Cache-Control: no-cache');
 
@@ -24,16 +26,21 @@ try {
     usort($projects, static fn (array $first, array $second): int => hasYcbScreenshot($second) <=> hasYcbScreenshot($first));
     $contactInfo = \Portfolio\getContactInfo($db);
     $siteProfile = \Portfolio\getSiteProfile($db);
+    $siteSettings = \Portfolio\getSiteSettings($db);
+    $skills = \Portfolio\listSkills($db, false);
     $projectsUnavailable = false;
 } catch (Throwable $error) {
     error_log('Portfolio database unavailable: ' . get_class($error));
     $projects = [];
     $contactInfo = \Portfolio\defaultContactInfo();
     $siteProfile = \Portfolio\defaultSiteProfile();
+    $siteSettings = \Portfolio\defaultSiteSettings();
+    $skills = [];
     $projectsUnavailable = true;
 }
 
 $profileImageUrl = $siteProfile['image_url'] ?: 'assets/andie-entong.jpg';
+$facebookUrl = trim((string) ($siteProfile['facebook_url'] ?? ''));
 $aboutRoles = implode('|', array_values(array_filter([
     trim((string) ($siteProfile['about_role_1'] ?? '')),
     trim((string) ($siteProfile['about_role_2'] ?? '')),
@@ -84,11 +91,11 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
             <div class="hero-card">
                 <nav class="hero-nav" aria-label="Main navigation">
                     <div class="nav-row">
-                        <a class="wordmark" href="#home" aria-label="Portfolio home, by Andie Entong">
-                            <span class="nav-brand-name">Portfolio<small class="nav-brand-credit">by Andie Entong</small></span>
+                        <a class="wordmark" href="#home" aria-label="<?= escape($siteSettings['nav_brand']) ?> home, <?= escape($siteSettings['nav_credit']) ?>">
+                            <span class="nav-brand-name"><?= escape($siteSettings['nav_brand']) ?><?php if ($siteSettings['nav_credit'] !== ''): ?><small class="nav-brand-credit"><?= escape($siteSettings['nav_credit']) ?></small><?php endif; ?></span>
                         </a>
                         <div class="nav-actions">
-                            <a class="nav-pill nav-contact" href="#contact">Get in touch</a>
+                            <a class="nav-pill nav-contact" href="#contact"><?= escape($siteSettings['nav_cta_label']) ?></a>
                             <button class="nav-pill menu-toggle" type="button" hidden aria-controls="site-menu" aria-expanded="false" aria-label="Menu">
                                 <span class="menu-labels" aria-hidden="true"><span class="menu-label">Menu</span><span class="close-label">Close</span></span>
                                 <span class="burger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
@@ -98,32 +105,36 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
                     <div class="menu-overlay" id="site-menu">
                         <div class="menu-card">
                             <svg class="menu-strokes" aria-hidden="true" focusable="false"><path></path></svg>
-                            <span class="menu-outline" aria-hidden="true">Portfolio</span>
+                            <span class="menu-outline" aria-hidden="true"><?= escape($siteSettings['menu_watermark']) ?></span>
                             <ul class="site-menu" role="list">
-                                <li><a href="#home" aria-current="location"><span class="menu-index" aria-hidden="true">01</span><span class="menu-line" aria-hidden="true"></span><span class="menu-title">Home</span></a></li>
-                                <li><a href="#about"><span class="menu-index" aria-hidden="true">02</span><span class="menu-line" aria-hidden="true"></span><span class="menu-title">About Me</span></a></li>
-                                <li><a href="#work"><span class="menu-index" aria-hidden="true">03</span><span class="menu-line" aria-hidden="true"></span><span class="menu-title">Projects</span></a></li>
-                                <li><a href="#skills"><span class="menu-index" aria-hidden="true">04</span><span class="menu-line" aria-hidden="true"></span><span class="menu-title">Skills</span></a></li>
-                                <li><a href="#contact"><span class="menu-index" aria-hidden="true">05</span><span class="menu-line" aria-hidden="true"></span><span class="menu-title">Contact Me</span></a></li>
+                                <li><a href="#home" aria-current="location"><span class="menu-index" aria-hidden="true">01</span><span class="menu-line" aria-hidden="true"></span><span class="menu-title"><?= escape($siteSettings['nav_home_label']) ?></span></a></li>
+                                <li><a href="#about"><span class="menu-index" aria-hidden="true">02</span><span class="menu-line" aria-hidden="true"></span><span class="menu-title"><?= escape($siteSettings['nav_about_label']) ?></span></a></li>
+                                <li><a href="#work"><span class="menu-index" aria-hidden="true">03</span><span class="menu-line" aria-hidden="true"></span><span class="menu-title"><?= escape($siteSettings['nav_projects_label']) ?></span></a></li>
+                                <li><a href="#skills"><span class="menu-index" aria-hidden="true">04</span><span class="menu-line" aria-hidden="true"></span><span class="menu-title"><?= escape($siteSettings['nav_skills_label']) ?></span></a></li>
+                                <li><a href="#contact"><span class="menu-index" aria-hidden="true">05</span><span class="menu-line" aria-hidden="true"></span><span class="menu-title"><?= escape($siteSettings['nav_contact_label']) ?></span></a></li>
                             </ul>
                         </div>
                     </div>
                 </nav>
                 <div class="hero-body">
                     <div class="hero-copy">
-                        <h1 id="home-title" tabindex="-1" aria-label="Hi, I’m Andie Entong">
-                            <span class="hero-greeting">Hi, I’m</span>
-                            <span class="hero-name-line" data-hero-phrase>Andie</span>
-                            <span class="hero-name-line"><span data-hero-phrase>Entong</span><span class="hero-period" aria-hidden="true">.</span></span>
+                        <h1 id="home-title" tabindex="-1" aria-label="<?= escape(trim($siteProfile['hero_greeting'] . ' ' . $siteProfile['hero_first_name'] . ' ' . $siteProfile['hero_last_name'])) ?>">
+                            <?php if ($siteProfile['hero_greeting'] !== ''): ?>
+                                <span class="hero-greeting"><?= escape($siteProfile['hero_greeting']) ?></span>
+                            <?php endif; ?>
+                            <span class="hero-name-line" data-hero-phrase><?= escape($siteProfile['hero_first_name']) ?><?php if ($siteProfile['hero_last_name'] === ''): ?><span class="hero-period" aria-hidden="true">.</span><?php endif; ?></span>
+                            <?php if ($siteProfile['hero_last_name'] !== ''): ?>
+                                <span class="hero-name-line"><span data-hero-phrase><?= escape($siteProfile['hero_last_name']) ?></span><span class="hero-period" aria-hidden="true">.</span></span>
+                            <?php endif; ?>
                         </h1>
                         <p class="hero-role"><?= escape($siteProfile['hero_role']) ?></p>
                         <div class="hero-actions">
-                            <a class="button hero-primary" href="#work">View Projects <span aria-hidden="true">↓</span></a>
-                            <a class="button hero-secondary" href="#about">About Me</a>
+                            <a class="button hero-primary" href="#work"><?= escape($siteProfile['hero_primary_label']) ?> <span aria-hidden="true">↓</span></a>
+                            <a class="button hero-secondary" href="#about"><?= escape($siteProfile['hero_secondary_label']) ?></a>
                         </div>
                     </div>
                     <div class="hero-avatar">
-                        <img src="<?= escape($profileImageUrl) ?>" alt="Portrait of Andie Entong">
+                        <img src="<?= escape($profileImageUrl) ?>" alt="Portrait of <?= escape($siteProfile['about_name']) ?>">
                     </div>
                 </div>
                 <div class="hero-footer">
@@ -138,11 +149,13 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
                                 <path d="M20.45 2H3.55C2.69 2 2 2.68 2 3.52v16.96c0 .84.69 1.52 1.55 1.52h16.9c.86 0 1.55-.68 1.55-1.52V3.52c0-.84-.69-1.52-1.55-1.52ZM8.14 18.75H5.17V9.2h2.97v9.55ZM6.65 7.9a1.72 1.72 0 1 1 0-3.44 1.72 1.72 0 0 1 0 3.44Zm12.1 10.85h-2.96V14.1c0-1.11-.02-2.54-1.55-2.54-1.55 0-1.79 1.21-1.79 2.46v4.73H9.49V9.2h2.85v1.31h.04a3.12 3.12 0 0 1 2.8-1.54c3 0 3.57 1.98 3.57 4.55v5.23Z"/>
                             </svg>
                         </a>
-                        <a href="https://www.facebook.com/andieadrian.entong.9/" aria-label="Facebook">
+                        <?php if ($facebookUrl !== ''): ?>
+                        <a href="<?= escape($facebookUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
                             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
                                 <path d="M22 12a10 10 0 1 0-11.56 9.88V14.9H7.9V12h2.54V9.8c0-2.5 1.49-3.88 3.77-3.88 1.09 0 2.23.2 2.23.2v2.46h-1.25c-1.24 0-1.63.77-1.63 1.57V12h2.77l-.44 2.9h-2.33v6.98A10 10 0 0 0 22 12Z"/>
                             </svg>
                         </a>
+                        <?php endif; ?>
                     </nav>
                     <?php if ($contactHref !== null): ?>
                         <a class="hero-email" href="<?= escape($contactHref) ?>"><?= escape($contactEmail) ?></a>
@@ -153,16 +166,16 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
 
         <section class="screen about" id="about" aria-labelledby="about-title">
             <div class="shell about-content">
-                <h2 class="about-title" id="about-title">About Me</h2>
+                <h2 class="about-title" id="about-title"><?= escape($siteProfile['about_heading']) ?></h2>
                 <div class="about-me">
                     <div class="about-profile">
                         <div class="about-image-box">
-                            <img src="<?= escape($profileImageUrl) ?>" alt="Portrait of Andie Entong">
+                            <img src="<?= escape($profileImageUrl) ?>" alt="Portrait of <?= escape($siteProfile['about_name']) ?>">
                         </div>
                     </div>
                     <div class="about-description">
                         <div class="about-name-role">
-                            <h3>Andie Entong</h3>
+                            <h3><?= escape($siteProfile['about_name']) ?></h3>
                             <div class="about-role">
                                 <p aria-label="<?= escape(str_replace('|', ', ', $aboutRoles)) ?>"><span class="about-role-typed" data-roles="<?= escape($aboutRoles) ?>"><?= escape($siteProfile['about_role_1'] ?: 'Junior Developer') ?></span><span class="about-role-cursor" aria-hidden="true"></span></p>
                             </div>
@@ -245,38 +258,11 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
 
         <section class="screen skills" id="skills" aria-labelledby="skills-title">
             <div class="skills-card">
-                <h2 class="skills-title" id="skills-title">Skills</h2>
-                <?php
-                $skills = [
-                    ['name' => 'Python', 'icon' => 'python.svg'],
-                    ['name' => 'Java', 'icon' => 'java.svg'],
-                    ['name' => 'C++', 'icon' => 'cplusplus.svg'],
-                    ['name' => 'C#', 'icon' => 'csharp.svg'],
-                    ['name' => 'JavaScript', 'icon' => 'javascript.svg'],
-                    ['name' => 'PHP', 'icon' => 'php.svg'],
-                    ['name' => 'SQL', 'icon' => 'sql.svg'],
-                    ['name' => 'HTML5', 'icon' => 'html5.svg'],
-                    ['name' => 'CSS3', 'icon' => 'css3.svg'],
-                    ['name' => 'React', 'icon' => 'react.svg'],
-                    ['name' => 'Angular', 'icon' => 'angular.svg'],
-                    ['name' => 'Laravel', 'icon' => 'laravel.svg'],
-                    ['name' => 'Node.js', 'icon' => 'nodejs.svg'],
-                    ['name' => 'MySQL', 'icon' => 'mysql.svg'],
-                    ['name' => 'PostgreSQL', 'icon' => 'postgresql.svg'],
-                    ['name' => 'MongoDB', 'icon' => 'mongodb.svg'],
-                    ['name' => 'SQL Server', 'icon' => 'sqlserver.svg'],
-                    ['name' => 'Visual Studio Code', 'icon' => 'vscode.svg'],
-                    ['name' => 'Git/GitHub', 'icon' => 'git.svg'],
-                    ['name' => 'Figma', 'icon' => 'figma.svg'],
-                    ['name' => 'Adobe Creative Suite', 'icon' => 'adobe.svg'],
-                    ['name' => 'Android Studio', 'icon' => 'androidstudio.svg'],
-                    ['name' => 'Google Workspace', 'icon' => 'google.svg'],
-                ];
-                ?>
+                <h2 class="skills-title" id="skills-title"><?= escape($siteSettings['nav_skills_label']) ?></h2>
                 <ul class="skill-scatter" role="list" aria-label="Technical skills">
                     <?php foreach ($skills as $skill): ?>
                         <li class="skill-item" tabindex="0" title="<?= escape($skill['name']) ?>" aria-label="<?= escape($skill['name']) ?>">
-                            <img src="assets/icons/<?= escape($skill['icon']) ?>" alt="<?= escape($skill['name']) ?>" width="64" height="64" loading="lazy" decoding="async">
+                            <img src="<?= escape($skill['icon']) ?>" alt="<?= escape($skill['name']) ?>" width="64" height="64" loading="lazy" decoding="async">
                         </li>
                     <?php endforeach; ?>
                 </ul>
@@ -349,28 +335,32 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
         <div class="footer-panel">
             <div class="shell footer-inner">
                 <div class="footer-brand">
-                    <a class="footer-wordmark" href="#home">Andie Entong</a>
-                    <p class="footer-credit">Junior Web &amp; Android Developer</p>
-                    <p class="footer-tagline">Building clean web &amp; mobile solutions.</p>
+                    <a class="footer-wordmark" href="#home"><?= escape($siteSettings['footer_brand']) ?></a>
+                    <?php if ($siteSettings['footer_role'] !== ''): ?>
+                        <p class="footer-credit"><?= escape($siteSettings['footer_role']) ?></p>
+                    <?php endif; ?>
+                    <?php if ($siteSettings['footer_tagline'] !== ''): ?>
+                        <p class="footer-tagline"><?= escape($siteSettings['footer_tagline']) ?></p>
+                    <?php endif; ?>
                     <a class="footer-top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
                 </div>
                 <nav class="footer-links" aria-label="Footer">
                     <h2>Explore</h2>
-                    <a href="#home">Home</a>
-                    <a href="#about">About Me</a>
-                    <a href="#work">Projects</a>
-                    <a href="#skills">Skills</a>
-                    <a href="#contact">Contact Me</a>
+                    <a href="#home"><?= escape($siteSettings['nav_home_label']) ?></a>
+                    <a href="#about"><?= escape($siteSettings['nav_about_label']) ?></a>
+                    <a href="#work"><?= escape($siteSettings['nav_projects_label']) ?></a>
+                    <a href="#skills"><?= escape($siteSettings['nav_skills_label']) ?></a>
+                    <a href="#contact"><?= escape($siteSettings['nav_contact_label']) ?></a>
                 </nav>
                 <div class="footer-resources">
                     <h2>Portfolio details</h2>
                     <details>
-                        <summary>Focus &amp; stack</summary>
-                        <p>Full-stack web and Android development using PHP, JavaScript, React, MySQL, Java, and Kotlin.</p>
+                        <summary><?= escape($siteSettings['footer_detail_1_title']) ?></summary>
+                        <p><?= escape($siteSettings['footer_detail_1_body']) ?></p>
                     </details>
                     <details>
-                        <summary>Education &amp; OJT</summary>
-                        <p>BS Computer Science student at Western Mindanao State University, open to OJT and junior software roles.</p>
+                        <summary><?= escape($siteSettings['footer_detail_2_title']) ?></summary>
+                        <p><?= escape($siteSettings['footer_detail_2_body']) ?></p>
                     </details>
                 </div>
                 <div class="footer-contact">
@@ -393,7 +383,7 @@ $linkedinUrl = $contactInfo['linkedin_url'] ?: 'https://www.linkedin.com/in/andi
                         </a>
                     </nav>
                 </div>
-                <p class="footer-copyright">© <?= date('Y') ?> Andie Entong. All rights reserved.</p>
+                <p class="footer-copyright"><?= escape($siteSettings['footer_copyright']) ?></p>
             </div>
         </div>
     </footer>

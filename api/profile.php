@@ -17,6 +17,7 @@ runApi(static function (): void {
     }
 
     requireAdmin();
-    $fields = siteProfileInput(requestJson());
+    $existing = getSiteProfile($db);
+    $fields = siteProfileInput(requestJson(), $existing);
     respond(200, ['data' => updateSiteProfile($db, $fields)]);
 });

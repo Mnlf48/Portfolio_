@@ -2,6 +2,8 @@ const authApi = new URL('../api/auth.php', import.meta.url);
 const projectsApi = new URL('../api/projects.php', import.meta.url);
 const contactApi = new URL('../api/contact.php', import.meta.url);
 const profileApi = new URL('../api/profile.php', import.meta.url);
+const skillsApi = new URL('../api/skills.php', import.meta.url);
+const settingsApi = new URL('../api/settings.php', import.meta.url);
 const byId = (id) => document.getElementById(id);
 
 const signin = byId('signin');
@@ -30,16 +32,20 @@ const signoutButton = byId('signout-button');
 const tabButtons = [...document.querySelectorAll('.tab-button')];
 const panels = {
     'tab-projects': byId('panel-projects'),
+    'tab-skills': byId('panel-skills'),
     'tab-messages': byId('panel-messages'),
-    'tab-contact-info': byId('panel-contact-info'),
     'tab-hero-about': byId('panel-hero-about'),
+    'tab-menu-footer': byId('panel-menu-footer'),
+    'tab-contact-info': byId('panel-contact-info'),
     'tab-profile': byId('panel-profile'),
 };
 const tabTitles = {
     'tab-projects': 'Projects',
+    'tab-skills': 'Skills',
     'tab-messages': 'Messages',
-    'tab-contact-info': 'Contact Info',
     'tab-hero-about': 'Hero & About Me',
+    'tab-menu-footer': 'Menu & Footer',
+    'tab-contact-info': 'Contact Info',
     'tab-profile': 'Profile',
 };
 
@@ -83,6 +89,32 @@ const contactInfoForm = byId('contact-info-form');
 const contactInfoError = byId('contact-info-error');
 const saveContactInfoButton = byId('save-contact-info-button');
 
+// Skills elements
+const skillsCount = byId('skills-count');
+const newSkillButton = byId('new-skill-button');
+const skillList = byId('skills');
+const skillTemplate = byId('skill-row');
+const emptySkills = byId('empty-skills');
+const skillEditor = byId('skill-editor');
+const skillEditorHeading = byId('skill-editor-heading');
+const skillForm = byId('skill-form');
+const skillEditorError = byId('skill-editor-error');
+const skillNameInput = byId('skill-name');
+const skillSortInput = byId('skill-sort-order');
+const skillIconPreset = byId('skill-icon-preset');
+const skillIconFileInput = byId('skill-icon-file');
+const skillIconInput = byId('skill-icon');
+const skillIconPreview = byId('skill-icon-preview');
+const skillIconPreviewImg = byId('skill-icon-preview-img');
+const saveSkillButton = byId('save-skill-button');
+const closeSkillEditor = byId('close-skill-editor');
+const backSkillEditor = byId('back-skill-editor');
+
+// Menu & Footer elements
+const menuFooterForm = byId('menu-footer-form');
+const menuFooterError = byId('menu-footer-error');
+const saveMenuFooterButton = byId('save-menu-footer-button');
+
 // Hero & About elements
 const heroAboutForm = byId('hero-about-form');
 const profileImageFileInput = byId('profile-image-file');
@@ -114,12 +146,15 @@ const cancelDelete = byId('cancel-delete');
 let csrfToken = '';
 let currentUser = null;
 let projects = [];
+let skills = [];
 let messages = [];
 let contactInfo = null;
 let siteProfile = null;
+let siteSettings = null;
 let editingProjectId = null;
+let editingSkillId = null;
 let editingMessageId = null;
-let deleteTarget = null; // { type: 'project' | 'message', id: number }
+let deleteTarget = null; // { type: 'project' | 'skill' | 'message', id: number }
 let busy = false;
 
 class ApiError extends Error {
@@ -242,10 +277,43 @@ function renderContactInfo() {
     contactInfoForm.elements.linkedin_url.value = contactInfo.linkedin_url ?? '';
 }
 
+function renderSkills() {
+    skillsCount.textContent = String(skills.length);
+    const rows = skills.map((skill) => {
+        const row = skillTemplate.content.firstElementChild.cloneNode(true);
+        row.dataset.id = skill.id;
+        const thumb = row.querySelector('.skill-thumb');
+        const resolved = resolveMediaUrl(skill.icon);
+        if (resolved) {
+            thumb.src = resolved;
+        } else {
+            thumb.hidden = true;
+        }
+        row.querySelector('.project-name').textContent = skill.name;
+        const status = row.querySelector('.project-status');
+        status.textContent = skill.visible ? 'Visible' : 'Hidden';
+        status.classList.toggle('published', skill.visible);
+        row.querySelector('[data-action="edit"]').setAttribute('aria-label', `Edit ${skill.name}`);
+        row.querySelector('[data-action="delete"]').setAttribute('aria-label', `Delete ${skill.name}`);
+        return row;
+    });
+
+    skillList.replaceChildren(...rows);
+    emptySkills.hidden = skills.length > 0;
+}
+
 function renderHeroAbout() {
     if (!siteProfile) return;
     heroAboutForm.elements.image_url.value = siteProfile.image_url ?? 'assets/andie-entong.jpg';
+    heroAboutForm.elements.hero_greeting.value = siteProfile.hero_greeting ?? '';
+    heroAboutForm.elements.hero_first_name.value = siteProfile.hero_first_name ?? '';
+    heroAboutForm.elements.hero_last_name.value = siteProfile.hero_last_name ?? '';
     heroAboutForm.elements.hero_role.value = siteProfile.hero_role ?? '';
+    heroAboutForm.elements.hero_primary_label.value = siteProfile.hero_primary_label ?? '';
+    heroAboutForm.elements.hero_secondary_label.value = siteProfile.hero_secondary_label ?? '';
+    heroAboutForm.elements.facebook_url.value = siteProfile.facebook_url ?? '';
+    heroAboutForm.elements.about_heading.value = siteProfile.about_heading ?? '';
+    heroAboutForm.elements.about_name.value = siteProfile.about_name ?? '';
     heroAboutForm.elements.about_role_1.value = siteProfile.about_role_1 ?? '';
     heroAboutForm.elements.about_role_2.value = siteProfile.about_role_2 ?? '';
     heroAboutForm.elements.about_bio_1.value = siteProfile.about_bio_1 ?? '';
@@ -253,22 +321,37 @@ function renderHeroAbout() {
     updateImagePreview(heroAboutForm.elements.image_url.value, heroAboutImagePreview, heroAboutImageImg);
 }
 
-function updateImagePreview(value, previewBox = imagePreview, previewImg = imagePreviewImg) {
+function renderMenuFooter() {
+    if (!siteSettings) return;
+    for (const [key, value] of Object.entries(siteSettings)) {
+        if (menuFooterForm.elements[key]) {
+            menuFooterForm.elements[key].value = value ?? '';
+        }
+    }
+}
+
+function resolveMediaUrl(value) {
     const trimmed = (value || '').trim();
-    if (!trimmed) {
+    if (!trimmed) return '';
+    if (/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(trimmed)) return trimmed;
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (/^assets\/[A-Za-z0-9._/-]+$/.test(trimmed) && !trimmed.includes('..')) {
+        return new URL(`../${trimmed}`, import.meta.url).href;
+    }
+    if (/^<svg\b[\s\S]*<\/svg>$/i.test(trimmed)) {
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(trimmed)}`;
+    }
+    return '';
+}
+
+function updateImagePreview(value, previewBox = imagePreview, previewImg = imagePreviewImg) {
+    const resolved = resolveMediaUrl(value);
+    if (!resolved) {
         previewBox.hidden = true;
         previewImg.removeAttribute('src');
         return;
     }
-    const isSafeData = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed);
-    const isHttp = /^https?:\/\//i.test(trimmed);
-    const isAsset = /^assets\/[A-Za-z0-9._/-]+$/.test(trimmed) && !trimmed.includes('..');
-    if (!isSafeData && !isHttp && !isAsset) {
-        previewBox.hidden = true;
-        previewImg.removeAttribute('src');
-        return;
-    }
-    previewImg.src = isAsset ? new URL(`../${trimmed}`, import.meta.url).href : trimmed;
+    previewImg.src = resolved;
     previewBox.hidden = false;
 }
 
@@ -283,7 +366,7 @@ function readFileAsDataUrl(file) {
 
 async function compressImageFile(file) {
     const rawUrl = await readFileAsDataUrl(file);
-    if (file.type === 'image/gif' || rawUrl.length <= 250000) {
+    if (file.type === 'image/gif' || file.type === 'image/svg+xml' || rawUrl.length <= 250000) {
         return rawUrl;
     }
 
@@ -348,6 +431,47 @@ function focusProject(id) {
     (editButton || newButton).focus();
 }
 
+function showSkillEditor(skill) {
+    editingSkillId = skill?.id ?? null;
+    skillEditorHeading.textContent = skill ? 'Edit skill' : 'Add skill';
+    skillForm.reset();
+    skillEditorError.textContent = '';
+
+    if (skill) {
+        skillNameInput.value = skill.name;
+        skillSortInput.value = String(skill.sort_order ?? 1);
+        skillIconInput.value = skill.icon || '';
+        skillIconPreset.value = [...skillIconPreset.options].some((o) => o.value === skill.icon) ? skill.icon : '';
+        skillForm.elements.visible.checked = skill.visible;
+    } else {
+        skillSortInput.value = String(skills.length + 1);
+        skillForm.elements.visible.checked = true;
+    }
+    updateImagePreview(skillIconInput.value, skillIconPreview, skillIconPreviewImg);
+
+    skillEditor.hidden = false;
+    skillList.hidden = true;
+    emptySkills.hidden = true;
+    newSkillButton.disabled = true;
+    skillNameInput.focus();
+}
+
+function hideSkillEditor() {
+    skillEditor.hidden = true;
+    skillForm.reset();
+    updateImagePreview('', skillIconPreview, skillIconPreviewImg);
+    skillEditorError.textContent = '';
+    editingSkillId = null;
+    skillList.hidden = false;
+    emptySkills.hidden = skills.length > 0;
+    newSkillButton.disabled = false;
+}
+
+function focusSkill(id) {
+    const editButton = skillList.querySelector(`[data-id="${id}"] [data-action="edit"]`);
+    (editButton || newSkillButton).focus();
+}
+
 function showMessageEditor(msg) {
     editingMessageId = msg?.id ?? null;
     messageEditorHeading.textContent = msg ? 'Edit message' : 'Add message';
@@ -408,21 +532,27 @@ async function loadDashboard(authData) {
     csrfToken = authData?.csrf_token || '';
     currentUser = authData?.user || null;
 
-    const [loadedProjects, loadedMessages, loadedInfo, loadedSiteProfile] = await Promise.all([
+    const [loadedProjects, loadedSkills, loadedMessages, loadedInfo, loadedSiteProfile, loadedSettings] = await Promise.all([
         request(projectsApi, { params: { scope: 'all' } }),
+        request(skillsApi, { params: { scope: 'all' } }),
         request(contactApi),
         request(contactApi, { params: { resource: 'info' } }),
         request(profileApi),
+        request(settingsApi),
     ]);
 
     projects = loadedProjects;
+    skills = loadedSkills;
     messages = loadedMessages;
     contactInfo = loadedInfo;
     siteProfile = loadedSiteProfile;
+    siteSettings = loadedSettings;
     renderProjects();
+    renderSkills();
     renderMessages();
     renderContactInfo();
     renderHeroAbout();
+    renderMenuFooter();
     switchTab('tab-projects');
 
     if (currentUser?.username) {
@@ -446,18 +576,24 @@ function resetDashboardState(message = '', needsSetup = false) {
     csrfToken = '';
     currentUser = null;
     projects = [];
+    skills = [];
     messages = [];
     contactInfo = null;
     siteProfile = null;
+    siteSettings = null;
     projectList.replaceChildren();
+    skillList.replaceChildren();
     messageList.replaceChildren();
     hideProjectEditor();
+    hideSkillEditor();
     hideMessageEditor();
     contactInfoForm.reset();
     contactInfoError.textContent = '';
     heroAboutForm.reset();
     heroAboutError.textContent = '';
     updateImagePreview('', heroAboutImagePreview, heroAboutImageImg);
+    menuFooterForm.reset();
+    menuFooterError.textContent = '';
     profileAccountForm.reset();
     passwordError.textContent = '';
     deleteDialog.close();
@@ -664,7 +800,15 @@ heroAboutForm.addEventListener('submit', async (event) => {
     const values = new FormData(heroAboutForm);
     const body = {
         image_url: values.get('image_url').trim() || 'assets/andie-entong.jpg',
+        hero_greeting: values.get('hero_greeting').trim(),
+        hero_first_name: values.get('hero_first_name').trim(),
+        hero_last_name: values.get('hero_last_name').trim(),
         hero_role: values.get('hero_role').trim(),
+        hero_primary_label: values.get('hero_primary_label').trim(),
+        hero_secondary_label: values.get('hero_secondary_label').trim(),
+        facebook_url: values.get('facebook_url').trim(),
+        about_heading: values.get('about_heading').trim(),
+        about_name: values.get('about_name').trim(),
         about_role_1: values.get('about_role_1').trim(),
         about_role_2: values.get('about_role_2').trim(),
         about_bio_1: values.get('about_bio_1').trim(),
@@ -683,6 +827,127 @@ heroAboutForm.addEventListener('submit', async (event) => {
         showRequestError(error, heroAboutError);
     } finally {
         setBusy(saveHeroAboutButton, 'Saving…', 'Save Hero & About', false);
+    }
+});
+
+menuFooterForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (busy) return;
+
+    const values = new FormData(menuFooterForm);
+    const body = Object.fromEntries([...values.entries()].map(([k, v]) => [k, String(v).trim()]));
+
+    menuFooterError.textContent = '';
+    dashboardStatus.textContent = '';
+    setBusy(saveMenuFooterButton, 'Saving…', 'Save Menu & Footer', true);
+    try {
+        siteSettings = await request(settingsApi, { method: 'PUT', body });
+        renderMenuFooter();
+        dashboardStatus.textContent = 'Menu & Footer settings updated.';
+    } catch (error) {
+        showRequestError(error, menuFooterError);
+    } finally {
+        setBusy(saveMenuFooterButton, 'Saving…', 'Save Menu & Footer', false);
+    }
+});
+
+// Skills CRUD handlers
+newSkillButton.addEventListener('click', () => {
+    if (!busy && skillEditor.hidden) showSkillEditor();
+});
+
+function handleSkillBack() {
+    if (busy) return;
+    const previousId = editingSkillId;
+    hideSkillEditor();
+    focusSkill(previousId);
+}
+
+closeSkillEditor.addEventListener('click', handleSkillBack);
+backSkillEditor.addEventListener('click', handleSkillBack);
+
+skillList.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (busy || !button || !skillEditor.hidden) return;
+
+    const id = Number(button.closest('.project-row').dataset.id);
+    const skill = skills.find((entry) => entry.id === id);
+    if (!skill) return;
+
+    if (button.dataset.action === 'edit') {
+        showSkillEditor(skill);
+    } else {
+        deleteTarget = { type: 'skill', id: skill.id };
+        deleteHeading.textContent = 'Delete skill?';
+        deleteDescription.textContent = `“${skill.name}” will be permanently deleted.`;
+        confirmDelete.textContent = 'Delete skill';
+        deleteError.textContent = '';
+        deleteDialog.showModal();
+    }
+});
+
+skillIconPreset.addEventListener('change', () => {
+    if (!skillIconPreset.value) return;
+    skillIconFileInput.value = '';
+    skillIconInput.value = skillIconPreset.value;
+    updateImagePreview(skillIconInput.value, skillIconPreview, skillIconPreviewImg);
+});
+
+skillIconInput.addEventListener('input', () => {
+    skillIconPreset.value = [...skillIconPreset.options].some((o) => o.value === skillIconInput.value.trim())
+        ? skillIconInput.value.trim()
+        : '';
+    updateImagePreview(skillIconInput.value, skillIconPreview, skillIconPreviewImg);
+});
+
+skillIconFileInput.addEventListener('change', () => {
+    skillIconPreset.value = '';
+    handleImageUpload(skillIconFileInput, skillIconInput, skillEditorError, skillIconPreview, skillIconPreviewImg);
+});
+
+skillForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (busy) return;
+
+    const values = new FormData(skillForm);
+    const body = {
+        name: values.get('name').trim(),
+        icon: values.get('icon').trim(),
+        sort_order: Number(values.get('sort_order') || 1),
+        visible: values.has('visible'),
+    };
+    if (!body.name) {
+        skillEditorError.textContent = 'Enter a skill name.';
+        skillNameInput.focus();
+        return;
+    }
+    if (!body.icon) {
+        skillEditorError.textContent = 'Choose an icon, upload an SVG/image, or paste an icon URL.';
+        skillIconInput.focus();
+        return;
+    }
+
+    skillEditorError.textContent = '';
+    dashboardStatus.textContent = '';
+    const id = editingSkillId;
+    setBusy(saveSkillButton, 'Saving…', 'Save skill', true);
+    try {
+        const saved = await request(skillsApi, id === null
+            ? { method: 'POST', body }
+            : { method: 'PUT', params: { id }, body });
+
+        skills = id === null
+            ? [...skills, saved]
+            : skills.map((entry) => entry.id === id ? saved : entry);
+        skills.sort((a, b) => (a.sort_order - b.sort_order) || (a.id - b.id));
+        renderSkills();
+        hideSkillEditor();
+        focusSkill(saved.id);
+        dashboardStatus.textContent = saved.visible ? 'Skill saved and visible.' : 'Skill saved (hidden).';
+    } catch (error) {
+        showRequestError(error, skillEditorError);
+    } finally {
+        setBusy(saveSkillButton, 'Saving…', 'Save skill', false);
     }
 });
 
@@ -911,35 +1176,59 @@ deleteForm.addEventListener('submit', async (event) => {
     dashboardStatus.textContent = '';
 
     const { type, id } = deleteTarget;
-    const isProject = type === 'project';
-    const list = isProject ? projects : messages;
-    const index = list.findIndex((entry) => entry.id === id);
-    const idleLabel = isProject ? 'Delete project' : 'Delete message';
+    const config = {
+        project: {
+            api: projectsApi,
+            list: projects,
+            label: 'Delete project',
+            done: 'Project deleted.',
+            apply: (next, focusId) => {
+                projects = next;
+                renderProjects();
+                focusProject(focusId);
+            },
+        },
+        skill: {
+            api: skillsApi,
+            list: skills,
+            label: 'Delete skill',
+            done: 'Skill deleted.',
+            apply: (next, focusId) => {
+                skills = next;
+                renderSkills();
+                focusSkill(focusId);
+            },
+        },
+        message: {
+            api: contactApi,
+            list: messages,
+            label: 'Delete message',
+            done: 'Message deleted.',
+            apply: (next, focusId) => {
+                messages = next;
+                renderMessages();
+                focusMessage(focusId);
+            },
+        },
+    }[type];
+    const index = config.list.findIndex((entry) => entry.id === id);
 
-    setBusy(confirmDelete, 'Deleting…', idleLabel, true);
+    setBusy(confirmDelete, 'Deleting…', config.label, true);
     cancelDelete.ariaDisabled = 'true';
     try {
-        await request(isProject ? projectsApi : contactApi, {
+        await request(config.api, {
             method: 'DELETE',
             params: { id },
         });
         deleteDialog.close();
         deleteTarget = null;
-        if (isProject) {
-            projects = projects.filter((entry) => entry.id !== id);
-            renderProjects();
-            focusProject((projects[index] ?? projects.at(-1))?.id);
-            dashboardStatus.textContent = 'Project deleted.';
-        } else {
-            messages = messages.filter((entry) => entry.id !== id);
-            renderMessages();
-            focusMessage((messages[index] ?? messages.at(-1))?.id);
-            dashboardStatus.textContent = 'Message deleted.';
-        }
+        const remaining = config.list.filter((entry) => entry.id !== id);
+        config.apply(remaining, (remaining[index] ?? remaining.at(-1))?.id);
+        dashboardStatus.textContent = config.done;
     } catch (error) {
         showRequestError(error, deleteError);
     } finally {
-        setBusy(confirmDelete, 'Deleting…', idleLabel, false);
+        setBusy(confirmDelete, 'Deleting…', config.label, false);
         cancelDelete.ariaDisabled = 'false';
     }
 });

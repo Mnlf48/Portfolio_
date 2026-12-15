@@ -495,3 +495,26 @@ dialog p { overflow-wrap: anywhere; }
         inset-block-start: 1.5rem;
     }
 }
+
+.section-subhead {
+    margin-block-start: 0.75rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--edge);
+    font-size: 1rem;
+    color: var(--accent);
+}
+
+.skill-thumb {
+    inline-size: 2rem;
+    block-size: 2rem;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.skill-preview img {
+    inline-size: 4rem;
+    block-size: 4rem;
+    padding: 0.5rem;
+    object-fit: contain;
+    background: var(--accent);
+}
