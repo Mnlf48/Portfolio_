@@ -279,8 +279,8 @@ $headlineRole = trim(($siteProfile['about_role_1'] ?: 'Junior Developer') . ($si
                 </section>
             </div>
 
-            <div class="bento-bottom">
-                <section class="bento-card" id="goals" aria-labelledby="goals-heading">
+            <section class="bento-card bento-bottom" aria-label="Goals, social links, and contact">
+                <div class="bottom-col" id="goals" aria-labelledby="goals-heading">
                     <h2 class="card-heading" id="goals-heading">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
                         Goals
@@ -292,9 +292,9 @@ $headlineRole = trim(($siteProfile['about_role_1'] ?: 'Junior Developer') . ($si
                             </div>
                         <?php endforeach; ?>
                     </div>
-                </section>
+                </div>
 
-                <section class="bento-card" id="socials" aria-labelledby="socials-heading">
+                <div class="bottom-col" id="socials" aria-labelledby="socials-heading">
                     <h2 class="card-heading" id="socials-heading">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                         Social Links
@@ -315,50 +315,48 @@ $headlineRole = trim(($siteProfile['about_role_1'] ?: 'Junior Developer') . ($si
                             </a>
                         <?php endif; ?>
                     </nav>
-                </section>
+                </div>
 
-                <div class="contact-cluster" id="contact">
-                    <section class="bento-card contact-cta-box" aria-labelledby="contact-heading">
-                        <div>
-                            <h2 class="card-heading" id="contact-heading">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                                <?= escape($siteSettings['nav_contact_label']) ?>
-                            </h2>
-                            <p class="contact-cta-text" style="margin-block-start: 0.65rem;"><?= escape($contactInfo['intro']) ?></p>
-                        </div>
-                        <button class="btn btn-secondary" type="button" data-open-contact style="justify-content: space-between; width: 100%;">
-                            <span><?= escape($siteSettings['nav_cta_label']) ?></span>
-                            <span aria-hidden="true">→</span>
-                        </button>
-                    </section>
+                <div class="bottom-col contact-cta-box" id="contact" aria-labelledby="contact-heading">
+                    <div>
+                        <h2 class="card-heading" id="contact-heading">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <?= escape($siteSettings['nav_contact_label']) ?>
+                        </h2>
+                        <p class="contact-cta-text" style="margin-block-start: 0.65rem;"><?= escape($contactInfo['intro']) ?></p>
+                    </div>
+                    <button class="btn btn-secondary" type="button" data-open-contact style="justify-content: space-between; width: 100%;">
+                        <span><?= escape($siteSettings['nav_cta_label']) ?></span>
+                        <span aria-hidden="true">→</span>
+                    </button>
+                </div>
 
-                    <div class="contact-channels">
-                        <?php if ($contactHref !== null): ?>
-                            <a class="channel-card" href="<?= escape($contactHref) ?>">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                                <div class="channel-meta">
-                                    <span class="channel-label">Email</span>
-                                    <span class="channel-value"><?= escape($contactEmail) ?></span>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-                        <a class="channel-card" href="<?= escape($phoneHref) ?>">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
+                <div class="bottom-col contact-channels">
+                    <?php if ($contactHref !== null): ?>
+                        <a class="channel-card" href="<?= escape($contactHref) ?>">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                             <div class="channel-meta">
-                                <span class="channel-label">Let's Talk</span>
-                                <span class="channel-value"><?= escape($contactInfo['phone']) ?></span>
+                                <span class="channel-label">Email</span>
+                                <span class="channel-value"><?= escape($contactEmail) ?></span>
                             </div>
                         </a>
-                        <button class="channel-card" type="button" data-open-contact>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
-                            <div class="channel-meta">
-                                <span class="channel-label">Message</span>
-                                <span class="channel-value">Send a direct inquiry</span>
-                            </div>
-                        </button>
-                    </div>
+                    <?php endif; ?>
+                    <a class="channel-card" href="<?= escape($phoneHref) ?>">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
+                        <div class="channel-meta">
+                            <span class="channel-label">Let's Talk</span>
+                            <span class="channel-value"><?= escape($contactInfo['phone']) ?></span>
+                        </div>
+                    </a>
+                    <button class="channel-card" type="button" data-open-contact>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+                        <div class="channel-meta">
+                            <span class="channel-label">Message</span>
+                            <span class="channel-value">Send a direct inquiry</span>
+                        </div>
+                    </button>
                 </div>
-            </div>
+            </section>
         </main>
 
         <footer class="site-footer" aria-label="Site footer">
