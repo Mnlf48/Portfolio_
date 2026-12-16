@@ -518,3 +518,29 @@ dialog p { overflow-wrap: anywhere; }
     object-fit: contain;
     background: var(--accent);
 }
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.35rem;
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.filter-chip:hover {
+    background: var(--surface-alt);
+    border-color: var(--accent);
+}
+
+.filter-chip[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--surface);
+}

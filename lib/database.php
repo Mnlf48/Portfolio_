@@ -174,7 +174,7 @@ function database(): PDO
 function initializeDatabase(PDO $database): void
 {
     try {
-        $ready = $database->query("SELECT 1 FROM portfolio_setup WHERE name = 'schema-v3'")->fetchColumn();
+        $ready = $database->query("SELECT 1 FROM portfolio_setup WHERE name = 'schema-v4'")->fetchColumn();
         if ($ready) {
             return;
         }
@@ -275,12 +275,30 @@ function initializeDatabase(PDO $database): void
         'facebook_url' => 'VARCHAR(2048)',
         'about_heading' => 'VARCHAR(80)',
         'about_name' => 'VARCHAR(120)',
+        'about_bio_3' => 'TEXT',
     ]);
     $database->exec(
         "CREATE TABLE IF NOT EXISTS skills (
             id $id,
             name VARCHAR(80) NOT NULL,
+            category VARCHAR(60),
             icon $imageType NOT NULL,
+            sort_order INTEGER NOT NULL,
+            visible SMALLINT NOT NULL
+        )$tableOptions"
+    );
+    ensureTableColumns($database, 'skills', [
+        'category' => 'VARCHAR(60)',
+    ]);
+    $database->exec(
+        "CREATE TABLE IF NOT EXISTS bento_items (
+            id $id,
+            section VARCHAR(32) NOT NULL,
+            title VARCHAR(160) NOT NULL,
+            subtitle VARCHAR(255) NOT NULL,
+            period VARCHAR(40) NOT NULL,
+            media_url $imageType,
+            link_url VARCHAR(2048) NOT NULL,
             sort_order INTEGER NOT NULL,
             visible SMALLINT NOT NULL
         )$tableOptions"
@@ -324,8 +342,10 @@ function initializeDatabase(PDO $database): void
     seedOnce($database, 'contact-info', seedContactInfo(...));
     seedOnce($database, 'site-profile', seedSiteProfile(...));
     seedOnce($database, 'default-skills', seedDefaultSkills(...));
+    seedOnce($database, 'skill-categories-v4', seedSkillCategories(...));
+    seedOnce($database, 'default-bento', seedDefaultBento(...));
     seedOnce($database, 'site-settings', seedSiteSettings(...));
-    seedOnce($database, 'schema-v3', static function (): void {});
+    seedOnce($database, 'schema-v4', static function (): void {});
 }
 
 function ensureTableColumns(PDO $database, string $table, array $columns): void
@@ -391,6 +411,59 @@ function seedSiteProfile(PDO $database): void
         'about_bio_1' => 'I’m Andie Entong, a computer science student and junior web developer. At ITMonsters Production Co., I combine full-stack web development and database management with business operations.',
         'about_bio_2' => 'I’ve used HTML, CSS, JavaScript, PHP, and MySQL in academic and professional projects. I work with teams to coordinate projects and solve problems as they come up.',
     ]);
+}
+
+function seedSkillCategories(PDO $database): void
+{
+    $groups = [
+        'Frontend' => ['HTML5', 'CSS3', 'JavaScript', 'React', 'Angular'],
+        'Backend' => ['PHP', 'Laravel', 'Node.js', 'Python', 'Java', 'C++', 'C#'],
+        'Database Management' => ['MySQL', 'PostgreSQL', 'MongoDB', 'SQL Server', 'SQL'],
+        'Tools & Platforms' => ['Visual Studio Code', 'Git/GitHub', 'Figma', 'Adobe Creative Suite', 'Android Studio', 'Google Workspace'],
+    ];
+
+    $update = $database->prepare('UPDATE skills SET category = :category WHERE name = :name AND (category IS NULL OR category = \'\')');
+    foreach ($groups as $category => $names) {
+        foreach ($names as $name) {
+            $update->execute(['category' => $category, 'name' => $name]);
+        }
+    }
+    $database->exec("UPDATE skills SET category = 'Tools & Platforms' WHERE category IS NULL OR category = ''");
+}
+
+function seedDefaultBento(PDO $database): void
+{
+    $items = [
+        ['experience', 'BS Computer Science — 3rd Year', 'Western Mindanao State University', 'Present', '', '', 1],
+        ['experience', 'Junior Web Developer & Operations', 'ITMonsters Production Co.', '2025', '', '', 2],
+        ['experience', 'OJT / Internship — Actively Seeking', 'Available for Software & Web Development Placement', '2026', '', '', 3],
+        ['experience', 'Full-Stack & Database Projects', 'PHP, MySQL, JavaScript, React & Laravel', '2025', '', '', 4],
+        ['experience', 'GDG on Campus Participant', 'Google Developer Groups', '2026', '', '', 5],
+        ['experience', 'Foundational Programming', 'Python, Java, C++, C# & Android Studio', '2024', '', '', 6],
+        ['certification', 'GDG on Campus', 'Google', '2026', '', '', 1],
+        ['certification', 'Legacy Responsive Web Design V8', 'freeCodeCamp', '2025', '', '', 2],
+        ['certification', 'BS Computer Science Coursework', 'SE, Web & Mobile Dev, Databases, Networking, AI/ML', 'WMSU', '', '', 3],
+        ['goal', 'Grow into a well-rounded full-stack web and mobile developer through hands-on OJT and real-world software engineering.', '', '', '', '', 1],
+        ['goal', 'Build reliable, database-driven applications that solve practical problems for teams and local businesses.', '', '', '', '', 2],
+        ['gallery', 'Portrait', 'Andie Entong', '', 'assets/andie-entong.jpg', '', 1],
+        ['gallery', 'YCb Company — NextUp', 'Digital queue & appointment platform', '2026', 'assets/ycb-company.png', 'https://ycb-company.netlify.app/', 2],
+    ];
+
+    $insert = $database->prepare(
+        'INSERT INTO bento_items (section, title, subtitle, period, media_url, link_url, sort_order, visible)
+        VALUES (:section, :title, :subtitle, :period, :media_url, :link_url, :sort_order, 1)'
+    );
+    foreach ($items as [$section, $title, $subtitle, $period, $mediaUrl, $linkUrl, $sortOrder]) {
+        $insert->execute([
+            'section' => $section,
+            'title' => $title,
+            'subtitle' => $subtitle,
+            'period' => $period,
+            'media_url' => $mediaUrl,
+            'link_url' => $linkUrl,
+            'sort_order' => $sortOrder,
+        ]);
+    }
 }
 
 function seedDefaultSkills(PDO $database): void

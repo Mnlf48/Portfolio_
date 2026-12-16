@@ -11,12 +11,12 @@
         X-Frame-Options "DENY"
     }
 
-    @phpRoutes path / /index.php /api/health.php /api/auth.php /api/projects.php /api/contact.php /api/profile.php /api/skills.php /api/settings.php
+    @phpRoutes path / /index.php /api/health.php /api/auth.php /api/projects.php /api/contact.php /api/profile.php /api/skills.php /api/settings.php /api/bento.php
     handle @phpRoutes {
         php_server
     }
 
-    @staticFiles path /admin /admin/ /admin/index.html /admin/admin.css /admin/admin.js /assets/favicon.svg /assets/site.css /assets/hero.css /assets/hero-motion.js /assets/menu.css /assets/hero-menu.js /assets/intro.css /assets/intro.js /assets/section-nav.js /assets/about-motion.js /assets/work-motion.js /assets/skills-scatter.js /assets/contact-form.js /assets/andie-entong.jpg /assets/workspace.webp /assets/sunset-workspace.webp /assets/ycb-company.png /assets/fonts/syne.ttf /assets/fonts/manrope.ttf /assets/fonts/syne-OFL.txt /assets/fonts/manrope-OFL.txt /assets/icons/*
+    @staticFiles path /admin /admin/ /admin/index.html /admin/admin.css /admin/admin.js /assets/favicon.svg /assets/bento.css /assets/bento.js /assets/site.css /assets/hero.css /assets/hero-motion.js /assets/menu.css /assets/hero-menu.js /assets/intro.css /assets/intro.js /assets/section-nav.js /assets/about-motion.js /assets/work-motion.js /assets/skills-scatter.js /assets/contact-form.js /assets/andie-entong.jpg /assets/ycb-company.png /assets/fonts/syne.ttf /assets/fonts/manrope.ttf /assets/fonts/syne-OFL.txt /assets/fonts/manrope-OFL.txt /assets/icons/*
     handle @staticFiles {
         file_server
     }

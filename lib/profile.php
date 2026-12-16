@@ -25,6 +25,7 @@ function defaultSiteProfile(): array
         'about_role_2' => '3rd Year',
         'about_bio_1' => 'I’m Andie Entong, a computer science student and junior web developer. At ITMonsters Production Co., I combine full-stack web development and database management with business operations.',
         'about_bio_2' => 'I’ve used HTML, CSS, JavaScript, PHP, and MySQL in academic and professional projects. I work with teams to coordinate projects and solve problems as they come up.',
+        'about_bio_3' => 'I am currently seeking an OJT / internship opportunity in software or web development where I can apply my full-stack skills, collaborate with engineers, and build real-world systems.',
     ];
 }
 
@@ -51,6 +52,7 @@ function siteProfileInput(\stdClass $input, array $existing = []): array
     $aboutRole2 = projectText(property_exists($input, 'about_role_2') ? $input->about_role_2 : $defaults['about_role_2'], 80, 'Secondary role label');
     $aboutBio1 = projectText(property_exists($input, 'about_bio_1') ? $input->about_bio_1 : $defaults['about_bio_1'], 2000, 'About paragraph 1');
     $aboutBio2 = projectText(property_exists($input, 'about_bio_2') ? $input->about_bio_2 : $defaults['about_bio_2'], 2000, 'About paragraph 2');
+    $aboutBio3 = projectText(property_exists($input, 'about_bio_3') ? $input->about_bio_3 : $defaults['about_bio_3'], 2000, 'About paragraph 3');
 
     if ($heroFirstName === '' || $heroRole === '' || $aboutHeading === '' || $aboutName === '' || $aboutRole1 === '' || $aboutBio1 === '') {
         throw new ApiError('Hero first name, Hero bio, About heading, display name, primary role, and first paragraph are required.', 422);
@@ -71,6 +73,7 @@ function siteProfileInput(\stdClass $input, array $existing = []): array
         'about_role_2' => $aboutRole2,
         'about_bio_1' => $aboutBio1,
         'about_bio_2' => $aboutBio2,
+        'about_bio_3' => $aboutBio3,
     ];
 }
 
@@ -79,7 +82,7 @@ function getSiteProfile(PDO $database): array
     $row = $database->query(
         'SELECT image_url, hero_greeting, hero_first_name, hero_last_name, hero_role,
         hero_primary_label, hero_secondary_label, facebook_url,
-        about_heading, about_name, about_role_1, about_role_2, about_bio_1, about_bio_2
+        about_heading, about_name, about_role_1, about_role_2, about_bio_1, about_bio_2, about_bio_3
         FROM site_profile WHERE id = 1'
     )->fetch();
 
@@ -89,7 +92,7 @@ function getSiteProfile(PDO $database): array
     }
 
     foreach ($defaults as $key => $defaultValue) {
-        if (!isset($row[$key]) || $row[$key] === null || ($row[$key] === '' && !in_array($key, ['about_role_2', 'about_bio_2', 'facebook_url', 'hero_last_name', 'hero_greeting'], true))) {
+        if (!isset($row[$key]) || $row[$key] === null || ($row[$key] === '' && !in_array($key, ['about_role_2', 'about_bio_2', 'about_bio_3', 'facebook_url', 'hero_last_name', 'hero_greeting'], true))) {
             $row[$key] = $defaultValue;
         }
     }
@@ -98,6 +101,7 @@ function getSiteProfile(PDO $database): array
     $row['hero_last_name'] = (string) ($row['hero_last_name'] ?? '');
     $row['about_role_2'] = (string) ($row['about_role_2'] ?? '');
     $row['about_bio_2'] = (string) ($row['about_bio_2'] ?? '');
+    $row['about_bio_3'] = (string) ($row['about_bio_3'] ?? '');
     return $row;
 }
 
@@ -122,7 +126,8 @@ function updateSiteProfile(PDO $database, array $fields): array
                 about_role_1 = :about_role_1,
                 about_role_2 = :about_role_2,
                 about_bio_1 = :about_bio_1,
-                about_bio_2 = :about_bio_2
+                about_bio_2 = :about_bio_2,
+                about_bio_3 = :about_bio_3
             WHERE id = :id'
         );
     } else {
@@ -130,11 +135,11 @@ function updateSiteProfile(PDO $database, array $fields): array
             'INSERT INTO site_profile (
                 id, image_url, hero_greeting, hero_first_name, hero_last_name, hero_role,
                 hero_primary_label, hero_secondary_label, facebook_url,
-                about_heading, about_name, about_role_1, about_role_2, about_bio_1, about_bio_2
+                about_heading, about_name, about_role_1, about_role_2, about_bio_1, about_bio_2, about_bio_3
             ) VALUES (
                 :id, :image_url, :hero_greeting, :hero_first_name, :hero_last_name, :hero_role,
                 :hero_primary_label, :hero_secondary_label, :facebook_url,
-                :about_heading, :about_name, :about_role_1, :about_role_2, :about_bio_1, :about_bio_2
+                :about_heading, :about_name, :about_role_1, :about_role_2, :about_bio_1, :about_bio_2, :about_bio_3
             )'
         );
     }

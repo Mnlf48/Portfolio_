@@ -8,7 +8,7 @@ use PDO;
 
 require_once __DIR__ . '/projects.php';
 
-const SKILL_COLUMNS = 'id, name, icon, sort_order, visible';
+const SKILL_COLUMNS = 'id, name, category, icon, sort_order, visible';
 
 function sanitizeSvgMarkup(string $raw): string
 {
@@ -101,6 +101,11 @@ function skillInput(\stdClass $input): array
         throw new ApiError('Enter a skill name.', 422);
     }
 
+    $category = projectText(property_exists($input, 'category') ? $input->category : 'Tools & Platforms', 60, 'Skill category');
+    if ($category === '') {
+        $category = 'Tools & Platforms';
+    }
+
     $icon = skillIconInput(property_exists($input, 'icon') ? $input->icon : '');
 
     $sortOrder = property_exists($input, 'sort_order') ? $input->sort_order : 1;
@@ -116,6 +121,7 @@ function skillInput(\stdClass $input): array
 
     return [
         'name' => $name,
+        'category' => $category,
         'icon' => $icon,
         'sort_order' => $sortOrder,
         'visible' => (int) $visible,
@@ -125,6 +131,7 @@ function skillInput(\stdClass $input): array
 function formatSkill(array $record): array
 {
     $record['id'] = (int) $record['id'];
+    $record['category'] = trim((string) ($record['category'] ?? '')) ?: 'Tools & Platforms';
     $record['sort_order'] = (int) $record['sort_order'];
     $record['visible'] = (bool) $record['visible'];
     return $record;
@@ -153,7 +160,7 @@ function createSkill(PDO $database, array $fields): array
     $isPostgres = $database->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
     $returning = $isPostgres ? ' RETURNING id' : '';
     $query = $database->prepare(
-        'INSERT INTO skills (name, icon, sort_order, visible) VALUES (:name, :icon, :sort_order, :visible)' . $returning
+        'INSERT INTO skills (name, category, icon, sort_order, visible) VALUES (:name, :category, :icon, :sort_order, :visible)' . $returning
     );
     $query->execute($fields);
     $fields['id'] = $isPostgres ? $query->fetchColumn() : $database->lastInsertId();
@@ -166,7 +173,7 @@ function updateSkill(PDO $database, int $id, array $fields): ?array
     $database->beginTransaction();
     try {
         $query = $database->prepare(
-            'UPDATE skills SET name = :name, icon = :icon, sort_order = :sort_order, visible = :visible WHERE id = :id'
+            'UPDATE skills SET name = :name, category = :category, icon = :icon, sort_order = :sort_order, visible = :visible WHERE id = :id'
         );
         $query->execute($fields);
         $skill = findSkill($database, $id, true);

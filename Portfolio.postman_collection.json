@@ -49,6 +49,11 @@
       "key": "created_skill_id",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "created_bento_id",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -582,7 +587,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"image_url\": \"assets/andie-entong.jpg\",\n  \"hero_greeting\": \"Hi, I’m\",\n  \"hero_first_name\": \"Andie\",\n  \"hero_last_name\": \"Entong\",\n  \"hero_role\": \"I’m a junior developer and computer science student at Western Mindanao State University. I build web and Android projects and am looking for on-the-job training in software development.\",\n  \"hero_primary_label\": \"View Projects\",\n  \"hero_secondary_label\": \"About Me\",\n  \"facebook_url\": \"https://www.facebook.com/andieadrian.entong.9/\",\n  \"about_heading\": \"About Me\",\n  \"about_name\": \"Andie Entong\",\n  \"about_role_1\": \"Junior Developer\",\n  \"about_role_2\": \"3rd Year\",\n  \"about_bio_1\": \"I’m Andie Entong, a computer science student and junior web developer. At ITMonsters Production Co., I combine full-stack web development and database management with business operations.\",\n  \"about_bio_2\": \"I’ve used HTML, CSS, JavaScript, PHP, and MySQL in academic and professional projects. I work with teams to coordinate projects and solve problems as they come up.\"\n}",
+              "raw": "{\n  \"image_url\": \"assets/andie-entong.jpg\",\n  \"hero_greeting\": \"Hi, I’m\",\n  \"hero_first_name\": \"Andie\",\n  \"hero_last_name\": \"Entong\",\n  \"hero_role\": \"I’m a junior developer and computer science student at Western Mindanao State University. I build web and Android projects and am looking for on-the-job training in software development.\",\n  \"hero_primary_label\": \"View Projects\",\n  \"hero_secondary_label\": \"About Me\",\n  \"facebook_url\": \"https://www.facebook.com/andieadrian.entong.9/\",\n  \"about_heading\": \"About Me\",\n  \"about_name\": \"Andie Entong\",\n  \"about_role_1\": \"Junior Developer\",\n  \"about_role_2\": \"3rd Year\",\n  \"about_bio_1\": \"I’m Andie Entong, a computer science student and junior web developer. At ITMonsters Production Co., I combine full-stack web development and database management with business operations.\",\n  \"about_bio_2\": \"I’ve used HTML, CSS, JavaScript, PHP, and MySQL in academic and professional projects. I work with teams to coordinate projects and solve problems as they come up.\",\n  \"about_bio_3\": \"My coursework at Western Mindanao State University keeps my focus on clean code, structured databases, and shipping software that people actually enjoy using.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -676,7 +681,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Skill\",\n  \"icon\": \"assets/icons/php.svg\",\n  \"sort_order\": 99,\n  \"visible\": false\n}",
+              "raw": "{\n  \"name\": \"Postman Skill\",\n  \"category\": \"Backend\",\n  \"icon\": \"assets/icons/php.svg\",\n  \"sort_order\": 99,\n  \"visible\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -724,7 +729,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Skill (edited)\",\n  \"icon\": \"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" viewBox=\\\"0 0 24 24\\\"><circle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"10\\\" fill=\\\"#39ff6a\\\"/></svg>\",\n  \"sort_order\": 100,\n  \"visible\": false\n}",
+              "raw": "{\n  \"name\": \"Postman Skill (edited)\",\n  \"category\": \"Backend\",\n  \"icon\": \"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" viewBox=\\\"0 0 24 24\\\"><circle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"10\\\" fill=\\\"#39ff6a\\\"/></svg>\",\n  \"sort_order\": 100,\n  \"visible\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -843,6 +848,153 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Experience, Certs, Goals & Gallery CRUD",
+      "item": [
+        {
+          "name": "Get visible experience items (public)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{base_url}}/api/bento.php?section=experience"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns an array\", () => pm.expect(pm.response.json().data).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Bento item (admin)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/bento.php",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"section\": \"experience\",\n  \"title\": \"Postman Test Experience\",\n  \"subtitle\": \"Sample organization\",\n  \"period\": \"2026\",\n  \"media_url\": \"\",\n  \"link_url\": \"\",\n  \"sort_order\": 99,\n  \"visible\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"created_bento_id\", String(pm.response.json().data.id));",
+                  "} else {",
+                  "    pm.collectionVariables.unset(\"created_bento_id\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update the Bento item (admin)",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/bento.php?id={{created_bento_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"section\": \"experience\",\n  \"title\": \"Postman Test Experience (edited)\",\n  \"subtitle\": \"Updated organization\",\n  \"period\": \"2026\",\n  \"media_url\": \"\",\n  \"link_url\": \"https://github.com/Mnlf48\",\n  \"sort_order\": 100,\n  \"visible\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Updates title\", () => pm.expect(pm.response.json().data.title).to.eql(\"Postman Test Experience (edited)\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the Bento item (admin)",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/bento.php?id={{created_bento_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }

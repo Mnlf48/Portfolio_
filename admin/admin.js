@@ -4,6 +4,7 @@ const contactApi = new URL('../api/contact.php', import.meta.url);
 const profileApi = new URL('../api/profile.php', import.meta.url);
 const skillsApi = new URL('../api/skills.php', import.meta.url);
 const settingsApi = new URL('../api/settings.php', import.meta.url);
+const bentoApi = new URL('../api/bento.php', import.meta.url);
 const byId = (id) => document.getElementById(id);
 
 const signin = byId('signin');
@@ -33,6 +34,7 @@ const tabButtons = [...document.querySelectorAll('.tab-button')];
 const panels = {
     'tab-projects': byId('panel-projects'),
     'tab-skills': byId('panel-skills'),
+    'tab-bento': byId('panel-bento'),
     'tab-messages': byId('panel-messages'),
     'tab-hero-about': byId('panel-hero-about'),
     'tab-menu-footer': byId('panel-menu-footer'),
@@ -41,7 +43,8 @@ const panels = {
 };
 const tabTitles = {
     'tab-projects': 'Projects',
-    'tab-skills': 'Skills',
+    'tab-skills': 'Tech Stack',
+    'tab-bento': 'Experience & More',
     'tab-messages': 'Messages',
     'tab-hero-about': 'Hero & About Me',
     'tab-menu-footer': 'Menu & Footer',
@@ -100,6 +103,7 @@ const skillEditorHeading = byId('skill-editor-heading');
 const skillForm = byId('skill-form');
 const skillEditorError = byId('skill-editor-error');
 const skillNameInput = byId('skill-name');
+const skillCategoryInput = byId('skill-category');
 const skillSortInput = byId('skill-sort-order');
 const skillIconPreset = byId('skill-icon-preset');
 const skillIconFileInput = byId('skill-icon-file');
@@ -109,6 +113,29 @@ const skillIconPreviewImg = byId('skill-icon-preview-img');
 const saveSkillButton = byId('save-skill-button');
 const closeSkillEditor = byId('close-skill-editor');
 const backSkillEditor = byId('back-skill-editor');
+
+// Bento sections elements (Experience, Certifications, Goals, Gallery)
+const bentoCount = byId('bento-count');
+const newBentoButton = byId('new-bento-button');
+const bentoFilterButtons = [...document.querySelectorAll('[data-bento-filter]')];
+const bentoList = byId('bento-list');
+const bentoTemplate = byId('bento-row');
+const emptyBento = byId('empty-bento');
+const bentoEditor = byId('bento-editor');
+const bentoEditorHeading = byId('bento-editor-heading');
+const bentoForm = byId('bento-form');
+const bentoEditorError = byId('bento-editor-error');
+const bentoSectionInput = byId('bento-section');
+const bentoSortInput = byId('bento-sort-order');
+const bentoTitleInput = byId('bento-title');
+const bentoMediaFileInput = byId('bento-media-file');
+const bentoMediaUrlInput = byId('bento-media-url');
+const bentoMediaPreview = byId('bento-media-preview');
+const bentoMediaPreviewImg = byId('bento-media-preview-img');
+const clearBentoMediaButton = byId('clear-bento-media-button');
+const saveBentoButton = byId('save-bento-button');
+const closeBentoEditor = byId('close-bento-editor');
+const backBentoEditor = byId('back-bento-editor');
 
 // Menu & Footer elements
 const menuFooterForm = byId('menu-footer-form');
@@ -147,14 +174,17 @@ let csrfToken = '';
 let currentUser = null;
 let projects = [];
 let skills = [];
+let bentoItems = [];
+let bentoFilter = 'all';
 let messages = [];
 let contactInfo = null;
 let siteProfile = null;
 let siteSettings = null;
 let editingProjectId = null;
 let editingSkillId = null;
+let editingBentoId = null;
 let editingMessageId = null;
-let deleteTarget = null; // { type: 'project' | 'skill' | 'message', id: number }
+let deleteTarget = null; // { type: 'project' | 'skill' | 'bento' | 'message', id: number }
 let busy = false;
 
 class ApiError extends Error {
@@ -289,7 +319,7 @@ function renderSkills() {
         } else {
             thumb.hidden = true;
         }
-        row.querySelector('.project-name').textContent = skill.name;
+        row.querySelector('.project-name').textContent = `${skill.name} (${skill.category || 'Tools & Platforms'})`;
         const status = row.querySelector('.project-status');
         status.textContent = skill.visible ? 'Visible' : 'Hidden';
         status.classList.toggle('published', skill.visible);
@@ -300,6 +330,44 @@ function renderSkills() {
 
     skillList.replaceChildren(...rows);
     emptySkills.hidden = skills.length > 0;
+}
+
+const bentoSectionLabels = {
+    experience: 'Experience',
+    certification: 'Certification',
+    goal: 'Goal',
+    gallery: 'Gallery',
+};
+
+function renderBentoItems() {
+    bentoCount.textContent = String(bentoItems.length);
+    const filtered = bentoFilter === 'all'
+        ? bentoItems
+        : bentoItems.filter((item) => item.section === bentoFilter);
+
+    const rows = filtered.map((item) => {
+        const row = bentoTemplate.content.firstElementChild.cloneNode(true);
+        row.dataset.id = item.id;
+        const thumb = row.querySelector('.skill-thumb');
+        const resolved = item.media_url ? resolveMediaUrl(item.media_url) : '';
+        if (resolved) {
+            thumb.src = resolved;
+            thumb.hidden = false;
+        }
+        row.querySelector('.project-name').textContent = item.title || '(Untitled gallery photo)';
+        const meta = [item.subtitle, item.period].filter(Boolean).join(' · ');
+        row.querySelector('.bento-submeta').textContent = meta;
+        row.querySelector('.bento-section-tag').textContent = bentoSectionLabels[item.section] || item.section;
+        const vis = row.querySelector('.bento-vis-tag');
+        vis.textContent = item.visible ? 'Visible' : 'Hidden';
+        vis.classList.toggle('published', item.visible);
+        row.querySelector('[data-action="edit"]').setAttribute('aria-label', `Edit ${item.title || item.section}`);
+        row.querySelector('[data-action="delete"]').setAttribute('aria-label', `Delete ${item.title || item.section}`);
+        return row;
+    });
+
+    bentoList.replaceChildren(...rows);
+    emptyBento.hidden = filtered.length > 0;
 }
 
 function renderHeroAbout() {
@@ -318,6 +386,7 @@ function renderHeroAbout() {
     heroAboutForm.elements.about_role_2.value = siteProfile.about_role_2 ?? '';
     heroAboutForm.elements.about_bio_1.value = siteProfile.about_bio_1 ?? '';
     heroAboutForm.elements.about_bio_2.value = siteProfile.about_bio_2 ?? '';
+    heroAboutForm.elements.about_bio_3.value = siteProfile.about_bio_3 ?? '';
     updateImagePreview(heroAboutForm.elements.image_url.value, heroAboutImagePreview, heroAboutImageImg);
 }
 
@@ -439,11 +508,13 @@ function showSkillEditor(skill) {
 
     if (skill) {
         skillNameInput.value = skill.name;
+        skillCategoryInput.value = skill.category || 'Backend';
         skillSortInput.value = String(skill.sort_order ?? 1);
         skillIconInput.value = skill.icon || '';
         skillIconPreset.value = [...skillIconPreset.options].some((o) => o.value === skill.icon) ? skill.icon : '';
         skillForm.elements.visible.checked = skill.visible;
     } else {
+        skillCategoryInput.value = 'Backend';
         skillSortInput.value = String(skills.length + 1);
         skillForm.elements.visible.checked = true;
     }
@@ -470,6 +541,50 @@ function hideSkillEditor() {
 function focusSkill(id) {
     const editButton = skillList.querySelector(`[data-id="${id}"] [data-action="edit"]`);
     (editButton || newSkillButton).focus();
+}
+
+function showBentoEditor(item) {
+    editingBentoId = item?.id ?? null;
+    bentoEditorHeading.textContent = item ? 'Edit item' : 'Add item';
+    bentoForm.reset();
+    bentoEditorError.textContent = '';
+
+    if (item) {
+        bentoSectionInput.value = item.section || 'experience';
+        bentoTitleInput.value = item.title || '';
+        bentoSubtitleInput.value = item.subtitle || '';
+        bentoPeriodInput.value = item.period || '';
+        bentoMediaUrlInput.value = item.media_url || '';
+        bentoLinkUrlInput.value = item.link_url || '';
+        bentoSortInput.value = String(item.sort_order ?? 1);
+        bentoForm.elements.visible.checked = item.visible !== false;
+    } else {
+        const defaultSection = bentoFilter === 'all' ? 'experience' : bentoFilter;
+        bentoSectionInput.value = defaultSection;
+        bentoSortInput.value = String(bentoItems.filter((entry) => entry.section === defaultSection).length + 1);
+        bentoForm.elements.visible.checked = true;
+    }
+    updateImagePreview(bentoMediaUrlInput.value, bentoMediaPreview, bentoMediaPreviewImg);
+
+    bentoEditor.hidden = false;
+    bentoList.hidden = true;
+    emptyBento.hidden = true;
+    newBentoButton.disabled = true;
+    bentoTitleInput.focus();
+}
+
+function hideBentoEditor() {
+    editingBentoId = null;
+    bentoEditorError.textContent = '';
+    bentoEditor.hidden = true;
+    bentoMediaFileInput.value = '';
+    newBentoButton.disabled = false;
+    renderBentoItems();
+}
+
+function focusBento(id) {
+    const editButton = bentoList.querySelector(`[data-id="${id}"] [data-action="edit"]`);
+    (editButton || newBentoButton).focus();
 }
 
 function showMessageEditor(msg) {
@@ -532,9 +647,10 @@ async function loadDashboard(authData) {
     csrfToken = authData?.csrf_token || '';
     currentUser = authData?.user || null;
 
-    const [loadedProjects, loadedSkills, loadedMessages, loadedInfo, loadedSiteProfile, loadedSettings] = await Promise.all([
+    const [loadedProjects, loadedSkills, loadedBento, loadedMessages, loadedInfo, loadedSiteProfile, loadedSettings] = await Promise.all([
         request(projectsApi, { params: { scope: 'all' } }),
         request(skillsApi, { params: { scope: 'all' } }),
+        request(bentoApi, { params: { scope: 'all' } }),
         request(contactApi),
         request(contactApi, { params: { resource: 'info' } }),
         request(profileApi),
@@ -543,12 +659,14 @@ async function loadDashboard(authData) {
 
     projects = loadedProjects;
     skills = loadedSkills;
+    bentoItems = loadedBento;
     messages = loadedMessages;
     contactInfo = loadedInfo;
     siteProfile = loadedSiteProfile;
     siteSettings = loadedSettings;
     renderProjects();
     renderSkills();
+    renderBentoItems();
     renderMessages();
     renderContactInfo();
     renderHeroAbout();
@@ -577,15 +695,18 @@ function resetDashboardState(message = '', needsSetup = false) {
     currentUser = null;
     projects = [];
     skills = [];
+    bentoItems = [];
     messages = [];
     contactInfo = null;
     siteProfile = null;
     siteSettings = null;
     projectList.replaceChildren();
     skillList.replaceChildren();
+    bentoList.replaceChildren();
     messageList.replaceChildren();
     hideProjectEditor();
     hideSkillEditor();
+    hideBentoEditor();
     hideMessageEditor();
     contactInfoForm.reset();
     contactInfoError.textContent = '';
@@ -813,6 +934,7 @@ heroAboutForm.addEventListener('submit', async (event) => {
         about_role_2: values.get('about_role_2').trim(),
         about_bio_1: values.get('about_bio_1').trim(),
         about_bio_2: values.get('about_bio_2').trim(),
+        about_bio_3: values.get('about_bio_3').trim(),
     };
 
     heroAboutError.textContent = '';
@@ -912,6 +1034,7 @@ skillForm.addEventListener('submit', async (event) => {
     const values = new FormData(skillForm);
     const body = {
         name: values.get('name').trim(),
+        category: values.get('category').trim() || 'Backend',
         icon: values.get('icon').trim(),
         sort_order: Number(values.get('sort_order') || 1),
         visible: values.has('visible'),
@@ -948,6 +1071,115 @@ skillForm.addEventListener('submit', async (event) => {
         showRequestError(error, skillEditorError);
     } finally {
         setBusy(saveSkillButton, 'Saving…', 'Save skill', false);
+    }
+});
+
+bentoFilterButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+        bentoFilter = button.dataset.bentoFilter || 'all';
+        bentoFilterButtons.forEach((btn) => btn.classList.toggle('is-active', btn === button));
+        if (!bentoEditor.hidden) {
+            hideBentoEditor();
+        } else {
+            renderBentoItems();
+        }
+    });
+});
+
+newBentoButton.addEventListener('click', () => {
+    noticeBanner.textContent = '';
+    showBentoEditor(null);
+});
+
+function handleBentoBack() {
+    hideBentoEditor();
+    newBentoButton.focus();
+}
+
+closeBentoEditor.addEventListener('click', handleBentoBack);
+backBentoEditor.addEventListener('click', handleBentoBack);
+
+bentoMediaUrlInput.addEventListener('input', () => {
+    bentoEditorError.textContent = '';
+    updateImagePreview(bentoMediaUrlInput.value, bentoMediaPreview, bentoMediaPreviewImg);
+});
+
+bentoMediaFileInput.addEventListener('change', async () => {
+    const file = bentoMediaFileInput.files?.[0];
+    if (!file) {
+        return;
+    }
+    bentoEditorError.textContent = '';
+    try {
+        const dataUrl = await imageFileToDataUrl(file, { maxDimension: 1200 });
+        bentoMediaUrlInput.value = dataUrl;
+        updateImagePreview(dataUrl, bentoMediaPreview, bentoMediaPreviewImg);
+    } catch (error) {
+        bentoEditorError.textContent = error.message;
+        bentoMediaFileInput.value = '';
+    }
+});
+
+clearBentoMediaButton.addEventListener('click', () => {
+    bentoMediaUrlInput.value = '';
+    bentoMediaFileInput.value = '';
+    bentoEditorError.textContent = '';
+    updateImagePreview('', bentoMediaPreview, bentoMediaPreviewImg);
+});
+
+bentoList.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    const row = event.target.closest('.project-row');
+    if (!button || !row) {
+        return;
+    }
+    const id = Number(row.dataset.id);
+    const item = bentoItems.find((entry) => entry.id === id);
+    if (!item) {
+        return;
+    }
+
+    noticeBanner.textContent = '';
+    if (button.dataset.action === 'edit') {
+        showBentoEditor(item);
+    } else if (button.dataset.action === 'delete') {
+        openDeleteDialog('bento', item, item.title);
+    }
+});
+
+bentoForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    bentoEditorError.textContent = '';
+    const values = new FormData(bentoForm);
+    const body = {
+        section: values.get('section').trim(),
+        title: values.get('title').trim(),
+        subtitle: values.get('subtitle').trim(),
+        period: values.get('period').trim(),
+        media_url: values.get('media_url').trim(),
+        link_url: values.get('link_url').trim(),
+        sort_order: Number(values.get('sort_order') || 1),
+        visible: values.has('visible'),
+    };
+    if (!body.title) {
+        bentoEditorError.textContent = 'Title is required.';
+        bentoTitleInput.focus();
+        return;
+    }
+
+    setBusy(saveBentoButton, 'Saving…', 'Save item', true);
+    try {
+        const saved = editingBentoId
+            ? await request(bentoApi, { method: 'PUT', params: { id: editingBentoId }, body })
+            : await request(bentoApi, { method: 'POST', body });
+        bentoItems = await request(bentoApi, { params: { scope: 'all' } });
+        hideBentoEditor();
+        noticeBanner.textContent = 'Bento item saved.';
+        focusBento(saved.id);
+    } catch (error) {
+        bentoEditorError.textContent = error.message;
+    } finally {
+        setBusy(saveBentoButton, 'Saving…', 'Save item', false);
     }
 });
 
@@ -1197,6 +1429,17 @@ deleteForm.addEventListener('submit', async (event) => {
                 skills = next;
                 renderSkills();
                 focusSkill(focusId);
+            },
+        },
+        bento: {
+            api: bentoApi,
+            list: bentoItems,
+            label: 'Delete item',
+            done: 'Bento item deleted.',
+            apply: (next, focusId) => {
+                bentoItems = next;
+                renderBentoItems();
+                focusBento(focusId);
             },
         },
         message: {

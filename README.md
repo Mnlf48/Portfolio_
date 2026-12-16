@@ -1,14 +1,15 @@
 # Portfolio Website & CMS (PHP + MySQL)
 
-Personal portfolio for **Andie Entong** with a built-in **CMS System** for managing Projects (with image upload & URL support), Skills (with SVG/icon upload, preset picker, or sanitized SVG markup), Hero & About Me, Navbar Menu & Footer, Contact Info, Contact Messages, and Admin Profile, plus a REST API ready for Postman and Vercel deployment.
+Personal portfolio for **Andie Entong** featuring a minimalist Bento card grid UI with a Light/Dark theme switch, backed by a built-in **CMS System** for managing Projects, Skills/Tech Stack (grouped by category), Experience, Certifications, Goals, Gallery, Hero & About Me, Contact Info, Contact Messages, and Admin Profile, plus a REST API ready for Postman and Vercel deployment.
 
 ## Features
 
-- **Public Portfolio (`index.php`)**: Reads projects, skills, Hero & About content, Menu & Footer settings, and contact details directly from MySQL and submits inquiries to `POST /api/contact.php`.
-- **CMS System (`/admin/`)**: Sidebar navigation across **Projects**, **Skills**, **Messages**, **Hero & About**, **Menu & Footer**, **Contact Info**, and **Profile** (username & password), backed by MySQL `HttpOnly` cookie sessions (`admin_sessions`) with CSRF protection.
+- **Public Portfolio (`index.php`)**: Bento card layout with light/dark theme toggle, reading projects, grouped tech stack skills, experience timeline, certifications, goals, gallery, Hero & About content, footer settings, and contact details directly from MySQL, plus a quick contact modal submitting to `POST /api/contact.php`.
+- **CMS System (`/admin/`)**: Sidebar navigation across **Projects**, **Skills**, **Experience & More**, **Messages**, **Hero & About**, **Menu & Footer**, **Contact Info**, and **Profile** (username & password), backed by MySQL `HttpOnly` cookie sessions (`admin_sessions`) with CSRF protection.
 - **Projects CRUD (`/api/projects.php`)**: Create, list, update, upload/link project images, publish/draft, and delete projects.
-- **Skills CRUD (`/api/skills.php`)**: Create, list, update, sort, show/hide, and delete skills with built-in icons, image upload, URLs, or sanitized `<svg>` markup.
-- **Hero & About (`/api/profile.php`) & Menu & Footer (`/api/settings.php`)**: Update Hero copy, profile photo, About Me roles/bios, navbar labels, and footer content.
+- **Skills CRUD (`/api/skills.php`)**: Create, list, update, categorize (`Frontend`, `Backend`, `Database`, `Mobile`, `Tools`, etc.), sort, show/hide, and delete skills with built-in icons, image upload, URLs, or sanitized `<svg>` markup.
+- **Experience, Certifications, Goals & Gallery CRUD (`/api/bento.php`)**: Create, list, filter by section (`experience`, `certification`, `goal`, `gallery`), update, upload/link gallery images, sort, show/hide, and delete Bento card items.
+- **Hero & About (`/api/profile.php`) & Menu & Footer (`/api/settings.php`)**: Update Hero copy, profile photo, About Me paragraphs (`about_bio_1`–`about_bio_3`), and footer/navigation labels.
 - **Contact Info & Messages CRUD (`/api/contact.php`)**: Edit public contact info (`?resource=info`) and manage contact form messages.
 - **Auth & Health (`/api/auth.php`, `/api/health.php`)**: Session management (`setup`, `login`, `profile`, `password`, logout) and database health check.
 
@@ -19,14 +20,14 @@ Personal portfolio for **Andie Entong** with a built-in **CMS System** for manag
    - **Portfolio:** `http://localhost/portfolio/`
    - **CMS Admin:** `http://localhost/portfolio/admin/`
 3. Sign in at `http://localhost/portfolio/admin/` with your MySQL admin credentials (if `admin_users` is empty on a fresh local database, the **Create Admin Account** screen appears automatically). You can also use **Change password** in the dashboard toolbar anytime.
-   - Database tables (`projects`, `skills`, `site_profile`, `site_settings`, `contact_info`, `contact_messages`, `admin_users`, `admin_sessions`, `portfolio_setup`) are created automatically inside the `portfolio` MySQL database on `127.0.0.1:3306`.
+   - Database tables (`projects`, `skills`, `bento_items`, `site_profile`, `site_settings`, `contact_info`, `contact_messages`, `admin_users`, `admin_sessions`, `portfolio_setup`) are created automatically inside the `portfolio` MySQL database on `127.0.0.1:3306`.
 
 ## Test API with Postman
 
 1. Import `Portfolio.postman_collection.json` into Postman.
 2. Confirm `base_url` is `http://localhost/portfolio` (or set it to your deployed Vercel URL), and set `admin_username` and `admin_password`.
 3. Run **0. Health & Auth → Test MySQL database connection** to verify MySQL connectivity.
-4. Run **0. Health & Auth → Login (get Bearer token)**. Its test script automatically saves `admin_token` for all protected requests in **1. Projects CRUD**, **2. Contact Info & Messages CRUD**, **3. Hero & About Profile**, **4. Skills CRUD**, and **5. Menu & Footer Settings**.
+4. Run **0. Health & Auth → Login (get Bearer token)**. Its test script automatically saves `admin_token` for all protected requests in **1. Projects CRUD**, **2. Contact Info & Messages CRUD**, **3. Hero & About Profile**, **4. Skills CRUD**, **5. Menu & Footer Settings**, and **6. Experience, Certs, Goals & Gallery CRUD**.
 
 ## Deploy to Vercel with External MySQL
 
@@ -43,4 +44,4 @@ Set these Environment Variables in your Vercel project:
 - `PORTFOLIO_ADMIN_PASSWORD` — initial/managed admin password synced into `admin_users` (preferred for `/admin/` login on Vercel)
 - `PORTFOLIO_ADMIN_TOKEN` — optional static Bearer token for scripts/Postman
 
-> **Note:** `Caddyfile` explicitly routes `/index.php`, `/api/health.php`, `/api/auth.php`, `/api/projects.php`, `/api/contact.php`, `/api/profile.php`, `/api/skills.php`, `/api/settings.php`, and `/admin/*` for FrankenPHP on Vercel.
+> **Note:** `Caddyfile` explicitly routes `/index.php`, `/api/health.php`, `/api/auth.php`, `/api/projects.php`, `/api/contact.php`, `/api/profile.php`, `/api/skills.php`, `/api/bento.php`, `/api/settings.php`, and `/admin/*` for FrankenPHP on Vercel.
