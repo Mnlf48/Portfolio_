@@ -174,7 +174,7 @@ function database(): PDO
 function initializeDatabase(PDO $database): void
 {
     try {
-        $ready = $database->query("SELECT 1 FROM portfolio_setup WHERE name = 'schema-v4'")->fetchColumn();
+        $ready = $database->query("SELECT 1 FROM portfolio_setup WHERE name = 'schema-v5'")->fetchColumn();
         if ($ready) {
             return;
         }
