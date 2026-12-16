@@ -8,13 +8,13 @@ use PDO;
 
 require_once __DIR__ . '/projects.php';
 
-const BENTO_SECTIONS = ['experience', 'certification', 'goal', 'gallery'];
+const BENTO_SECTIONS = ['experience', 'certification', 'goal'];
 const BENTO_COLUMNS = 'id, section, title, subtitle, period, media_url, link_url, sort_order, visible';
 
 function bentoSectionInput(mixed $value): string
 {
     if (!is_string($value) || !in_array(trim($value), BENTO_SECTIONS, true)) {
-        throw new ApiError('Section must be experience, certification, goal, or gallery.', 422);
+        throw new ApiError('Section must be experience, certification, or goal.', 422);
     }
     return trim($value);
 }
@@ -28,11 +28,8 @@ function bentoInput(\stdClass $input): array
     $mediaUrl = projectImageUrl(property_exists($input, 'media_url') ? $input->media_url : '');
     $linkUrl = projectUrl(property_exists($input, 'link_url') ? $input->link_url : '', 'Link URL');
 
-    if ($section !== 'gallery' && $title === '') {
+    if ($title === '') {
         throw new ApiError('Enter a title or statement.', 422);
-    }
-    if ($section === 'gallery' && $mediaUrl === '') {
-        throw new ApiError('Gallery items require an image upload or URL.', 422);
     }
 
     $sortOrder = property_exists($input, 'sort_order') ? $input->sort_order : 1;

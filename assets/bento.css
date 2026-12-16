@@ -243,6 +243,20 @@ button, input, textarea {
     background: var(--subcard);
 }
 
+/* Header Controls (CMS Admin + Theme Switch) */
+.header-controls {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.cms-admin-btn {
+    min-block-size: 1.95rem;
+    padding: 0.3rem 0.78rem;
+    font-size: 0.78rem;
+}
+
 /* Theme Toggle Pill */
 .theme-toggle {
     position: relative;
@@ -670,48 +684,6 @@ button, input, textarea {
     overflow-wrap: anywhere;
 }
 
-/* Gallery Strip */
-.gallery-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-    gap: 0.75rem;
-}
-
-.gallery-tile {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    border-radius: var(--radius-sub);
-    overflow: hidden;
-    border: 1px solid var(--border);
-    background: var(--subcard);
-    padding: 0;
-    cursor: pointer;
-}
-
-.gallery-tile img {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-    transition: transform 240ms ease;
-}
-
-.gallery-tile:hover img {
-    transform: scale(1.04);
-}
-
-.gallery-caption {
-    position: absolute;
-    inset-block-end: 0;
-    inset-inline: 0;
-    padding: 0.4rem 0.6rem;
-    background: rgba(17, 24, 39, 0.76);
-    color: #ffffff;
-    font-size: 0.74rem;
-    font-weight: 600;
-    text-align: start;
-}
-
 /* Minimal Footer */
 .site-footer {
     margin-block-start: 2.25rem;
@@ -753,7 +725,7 @@ button, input, textarea {
     block-size: 1rem;
 }
 
-/* Contact & Lightbox Dialogs */
+/* Contact Dialog */
 dialog.bento-dialog {
     inline-size: min(100% - 2rem, 30rem);
     max-block-size: calc(100svh - 2rem);
@@ -837,19 +809,6 @@ dialog.bento-dialog::backdrop {
     color: #dc2626;
 }
 
-dialog.lightbox-dialog {
-    inline-size: min(100% - 2rem, 52rem);
-    padding: 0.75rem;
-}
-
-.lightbox-img {
-    display: block;
-    inline-size: 100%;
-    max-block-size: 76svh;
-    object-fit: contain;
-    border-radius: 8px;
-}
-
 /* Responsive Desktop Bento Breakpoints */
 @media (min-width: 38rem) {
     .subcard-grid {
@@ -889,7 +848,7 @@ dialog.lightbox-dialog {
         align-items: stretch;
     }
 
-    .theme-toggle {
+    .header-controls {
         align-self: flex-end;
     }
 

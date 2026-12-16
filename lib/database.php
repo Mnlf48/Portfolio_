@@ -344,8 +344,11 @@ function initializeDatabase(PDO $database): void
     seedOnce($database, 'default-skills', seedDefaultSkills(...));
     seedOnce($database, 'skill-categories-v4', seedSkillCategories(...));
     seedOnce($database, 'default-bento', seedDefaultBento(...));
+    seedOnce($database, 'remove-gallery-v5', static function (PDO $database): void {
+        $database->exec("DELETE FROM bento_items WHERE section = 'gallery'");
+    });
     seedOnce($database, 'site-settings', seedSiteSettings(...));
-    seedOnce($database, 'schema-v4', static function (): void {});
+    seedOnce($database, 'schema-v5', static function (): void {});
 }
 
 function ensureTableColumns(PDO $database, string $table, array $columns): void
@@ -445,8 +448,6 @@ function seedDefaultBento(PDO $database): void
         ['certification', 'BS Computer Science Coursework', 'SE, Web & Mobile Dev, Databases, Networking, AI/ML', 'WMSU', '', '', 3],
         ['goal', 'Grow into a well-rounded full-stack web and mobile developer through hands-on OJT and real-world software engineering.', '', '', '', '', 1],
         ['goal', 'Build reliable, database-driven applications that solve practical problems for teams and local businesses.', '', '', '', '', 2],
-        ['gallery', 'Portrait', 'Andie Entong', '', 'assets/andie-entong.jpg', '', 1],
-        ['gallery', 'YCb Company — NextUp', 'Digital queue & appointment platform', '2026', 'assets/ycb-company.png', 'https://ycb-company.netlify.app/', 2],
     ];
 
     $insert = $database->prepare(

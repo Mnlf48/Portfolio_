@@ -118,25 +118,4 @@
             }
         }
     });
-
-    // Gallery Lightbox
-    const lightboxDialog = document.getElementById('gallery-dialog');
-    const lightboxImg = document.getElementById('lightbox-img');
-    const lightboxTitle = document.getElementById('lightbox-title');
-    const closeLightbox = document.getElementById('close-lightbox');
-
-    document.querySelectorAll('[data-gallery-src]').forEach((tile) => {
-        tile.addEventListener('click', () => {
-            if (!lightboxDialog || !lightboxImg) return;
-            lightboxImg.src = tile.dataset.gallerySrc || '';
-            lightboxImg.alt = tile.dataset.galleryAlt || '';
-            if (lightboxTitle) lightboxTitle.textContent = tile.dataset.galleryAlt || 'Gallery';
-            lightboxDialog.showModal();
-        });
-    });
-
-    closeLightbox?.addEventListener('click', () => lightboxDialog?.close());
-    lightboxDialog?.addEventListener('click', (event) => {
-        if (event.target === lightboxDialog) lightboxDialog.close();
-    });
 })();

@@ -57,7 +57,6 @@ $bentoBySection = [
     'experience' => [],
     'certification' => [],
     'goal' => [],
-    'gallery' => [],
 ];
 foreach ($allBento as $item) {
     if (isset($bentoBySection[$item['section']])) {
@@ -136,11 +135,14 @@ $headlineRole = trim(($siteProfile['about_role_1'] ?: 'Junior Developer') . ($si
                 </div>
             </div>
 
-            <button class="theme-toggle" id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Toggle dark theme">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-                <span class="theme-toggle-thumb" aria-hidden="true"></span>
-            </button>
+            <div class="header-controls">
+                <a class="btn btn-secondary cms-admin-btn" href="admin/">CMS Admin</a>
+                <button class="theme-toggle" id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Toggle dark theme">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <span class="theme-toggle-thumb" aria-hidden="true"></span>
+                </button>
+            </div>
         </header>
 
         <main id="main" class="bento-grid" tabindex="-1">
@@ -357,25 +359,6 @@ $headlineRole = trim(($siteProfile['about_role_1'] ?: 'Junior Developer') . ($si
                     </div>
                 </div>
             </div>
-
-            <?php if ($bentoBySection['gallery'] !== []): ?>
-                <section class="bento-card" id="gallery" aria-labelledby="gallery-heading">
-                    <h2 class="card-heading" id="gallery-heading">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-                        Gallery
-                    </h2>
-                    <div class="gallery-grid">
-                        <?php foreach ($bentoBySection['gallery'] as $photo): ?>
-                            <button class="gallery-tile" type="button" data-gallery-src="<?= escape($photo['media_url']) ?>" data-gallery-alt="<?= escape($photo['title'] ?: 'Portfolio photo') ?>">
-                                <img src="<?= escape($photo['media_url']) ?>" alt="<?= escape($photo['title'] ?: 'Gallery image') ?>" loading="lazy" decoding="async">
-                                <?php if ($photo['title'] !== ''): ?>
-                                    <span class="gallery-caption"><?= escape($photo['title']) ?></span>
-                                <?php endif; ?>
-                            </button>
-                        <?php endforeach; ?>
-                    </div>
-                </section>
-            <?php endif; ?>
         </main>
 
         <footer class="site-footer" aria-label="Site footer">
@@ -424,14 +407,6 @@ $headlineRole = trim(($siteProfile['about_role_1'] ?: 'Junior Developer') . ($si
             <button class="btn btn-primary" type="submit" style="width: 100%;">Send Message</button>
             <p class="contact-status" id="bento-contact-status" role="status" aria-live="polite" hidden></p>
         </form>
-    </dialog>
-
-    <dialog class="bento-dialog lightbox-dialog" id="gallery-dialog" aria-labelledby="lightbox-title">
-        <div class="dialog-head">
-            <h2 class="card-heading" id="lightbox-title">Gallery</h2>
-            <button class="dialog-close" id="close-lightbox" type="button" aria-label="Close image preview">✕</button>
-        </div>
-        <img class="lightbox-img" id="lightbox-img" alt="">
     </dialog>
 </body>
 </html>

@@ -336,7 +336,6 @@ const bentoSectionLabels = {
     experience: 'Experience',
     certification: 'Certification',
     goal: 'Goal',
-    gallery: 'Gallery',
 };
 
 function renderBentoItems() {
@@ -354,7 +353,7 @@ function renderBentoItems() {
             thumb.src = resolved;
             thumb.hidden = false;
         }
-        row.querySelector('.project-name').textContent = item.title || '(Untitled gallery photo)';
+        row.querySelector('.project-name').textContent = item.title || '(Untitled item)';
         const meta = [item.subtitle, item.period].filter(Boolean).join(' · ');
         row.querySelector('.bento-submeta').textContent = meta;
         row.querySelector('.bento-section-tag').textContent = bentoSectionLabels[item.section] || item.section;
