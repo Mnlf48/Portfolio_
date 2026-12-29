@@ -16,26 +16,32 @@ runApi(static function (): void {
     if ($method === 'GET') {
         $session = authenticateRequest($db);
         $needsSetup = !hasAdminUsers($db) && !isProductionLocked();
+        $hintEnv = getenv('PORTFOLIO_ADMIN_HINT');
+        $demoHint = is_string($hintEnv) ? trim($hintEnv) : '';
         if ($session === null) {
-            respond(200, [
-                'data' => [
-                    'authenticated' => false,
-                    'needs_setup' => $needsSetup,
-                ],
-            ]);
+            $payload = [
+                'authenticated' => false,
+                'needs_setup' => $needsSetup,
+            ];
+            if ($demoHint !== '') {
+                $payload['demo_hint'] = $demoHint;
+            }
+            respond(200, ['data' => $payload]);
         }
 
-        respond(200, [
-            'data' => [
-                'authenticated' => true,
-                'needs_setup' => false,
-                'user' => [
-                    'id' => $session['user_id'],
-                    'username' => $session['username'],
-                ],
-                'csrf_token' => $session['csrf_token'],
+        $payload = [
+            'authenticated' => true,
+            'needs_setup' => false,
+            'user' => [
+                'id' => $session['user_id'],
+                'username' => $session['username'],
             ],
-        ]);
+            'csrf_token' => $session['csrf_token'],
+        ];
+        if ($demoHint !== '') {
+            $payload['demo_hint'] = $demoHint;
+        }
+        respond(200, ['data' => $payload]);
     }
 
     if ($method === 'DELETE') {

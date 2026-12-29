@@ -42,6 +42,7 @@ Set these Environment Variables in your Vercel project:
 - `PORTFOLIO_REQUIRE_REMOTE_DB=1` — enforces MySQL in production and disables browser first-run setup
 - `PORTFOLIO_ADMIN_USER` — admin username (defaults to `admin` when syncing env credentials)
 - `PORTFOLIO_ADMIN_PASSWORD` — initial/managed admin password synced into `admin_users` (preferred for `/admin/` login on Vercel)
+- `PORTFOLIO_ADMIN_HINT` — optional sign-in note shown on `/admin/` (e.g. demo/evaluation instructions) without hardcoding credentials in source control
 - `PORTFOLIO_ADMIN_TOKEN` — optional static Bearer token for scripts/Postman
 
 > **Note:** `Caddyfile` explicitly routes `/index.php`, `/api/health.php`, `/api/auth.php`, `/api/projects.php`, `/api/contact.php`, `/api/profile.php`, `/api/skills.php`, `/api/bento.php`, `/api/settings.php`, and `/admin/*` for FrankenPHP on Vercel.

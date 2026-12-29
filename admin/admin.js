@@ -23,6 +23,9 @@ const loginUsernameInput = byId('login-username');
 const loginPasswordInput = byId('login-password');
 const signinButton = byId('signin-button');
 const signinError = byId('signin-error');
+const signinNote = byId('signin-note');
+const signinNoteText = byId('signin-note-text');
+let demoHint = '';
 
 const dashboard = byId('dashboard');
 const dashboardHeading = byId('dashboard-heading');
@@ -624,7 +627,7 @@ function focusMessage(id) {
     (editButton || newMessageButton).focus();
 }
 
-function showAuthView(needsSetup, message = '') {
+function showAuthView(needsSetup, message = '', hint = demoHint) {
     authLoading.hidden = true;
     setupSection.hidden = !needsSetup;
     signinSection.hidden = needsSetup;
@@ -632,6 +635,8 @@ function showAuthView(needsSetup, message = '') {
     dashboard.hidden = true;
     setupError.textContent = needsSetup ? message : '';
     signinError.textContent = needsSetup ? '' : message;
+    signinNoteText.textContent = hint;
+    signinNote.hidden = needsSetup || !hint;
 
     if (needsSetup) {
         setupButton.disabled = false;
@@ -1481,11 +1486,12 @@ async function initAuth() {
     signinSection.hidden = true;
     try {
         const status = await request(authApi);
+        demoHint = typeof status.demo_hint === 'string' ? status.demo_hint : '';
         if (status.authenticated) {
             await loadDashboard(status);
             return;
         }
-        showAuthView(Boolean(status.needs_setup));
+        showAuthView(Boolean(status.needs_setup), '', demoHint);
     } catch (error) {
         authLoading.hidden = true;
         showAuthView(false, error.message);
